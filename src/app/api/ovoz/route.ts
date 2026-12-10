@@ -9,10 +9,12 @@ const MAX_BYTES = 10 * 1024 * 1024;
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "Kirish talab qilinadi" }, { status: 401 });
-  if (!canTranscribe()) return Response.json({ error: "Ovoz xizmati ulanmagan" }, { status: 501 });
-
-  // Ovoz ham pullik API: xabar limiti tugagan bo'lsa ishlamaydi
-  if ((await getQuota(user.id)).left <= 0) {
+  // Server transkripsiyasi Premium imkoniyati va pullik API: limit tugagan bo'lsa ishlamaydi
+  const quota = await getQuota(user.id);
+  if (!canTranscribe(quota.premium)) {
+    return Response.json({ error: "Server orqali ovoz faqat Premium uchun" }, { status: 403 });
+  }
+  if (quota.left <= 0) {
     return Response.json({ error: "Xabarlar limiti tugagan" }, { status: 402 });
   }
 

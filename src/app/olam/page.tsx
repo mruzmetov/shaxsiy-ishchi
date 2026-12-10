@@ -32,9 +32,9 @@ export default async function OlamPage() {
       userName={user.name}
       objects={objects}
       history={history}
-      models={modelOptions()}
-      initialModel={defaultModel()}
-      serverVoice={canTranscribe()}
+      models={modelOptions(quota.premium)}
+      initialModel={defaultModel(quota.premium)}
+      serverVoice={canTranscribe(quota.premium)}
       logout={logout}
       quota={quota}
     />

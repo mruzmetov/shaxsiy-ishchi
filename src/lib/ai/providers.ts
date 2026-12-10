@@ -2,34 +2,41 @@ import "server-only";
 import { anthropic } from "@ai-sdk/anthropic";
 import { google } from "@ai-sdk/google";
 import { openai } from "@ai-sdk/openai";
-import { MODEL_LABELS, type ModelKey, type ModelOption } from "./models";
+import { MODEL_LABELS, PREMIUM_MODELS, type ModelKey, type ModelOption } from "./models";
 
 const env = process.env;
 
 const hasKey: Record<ModelKey, () => boolean> = {
   claude: () => Boolean(env.ANTHROPIC_API_KEY),
+  opus: () => Boolean(env.ANTHROPIC_API_KEY),
   gpt: () => Boolean(env.OPENAI_API_KEY),
   gemini: () => Boolean(env.GOOGLE_GENERATIVE_AI_API_KEY),
   demo: () => true,
 };
 
-export function modelOptions(): ModelOption[] {
+export const isAvailable = (key: ModelKey, premium: boolean) =>
+  hasKey[key]() && (premium || !PREMIUM_MODELS.includes(key));
+
+export function modelOptions(premium: boolean): ModelOption[] {
   return (Object.keys(MODEL_LABELS) as ModelKey[]).map((key) => ({
     key,
     label: MODEL_LABELS[key],
-    available: hasKey[key](),
+    available: isAvailable(key, premium),
+    premiumOnly: PREMIUM_MODELS.includes(key),
   }));
 }
 
 /** Kaliti bor birinchi haqiqiy model, bo'lmasa demo. */
-export function defaultModel(): ModelKey {
-  return modelOptions().find((m) => m.available && m.key !== "demo")?.key ?? "demo";
+export function defaultModel(premium: boolean): ModelKey {
+  return modelOptions(premium).find((m) => m.available && m.key !== "demo")?.key ?? "demo";
 }
 
 export function languageModel(key: Exclude<ModelKey, "demo">) {
   switch (key) {
     case "claude":
       return anthropic(env.CLAUDE_MODEL || "claude-sonnet-5-5");
+    case "opus":
+      return anthropic(env.CLAUDE_OPUS_MODEL || "claude-opus-5-5");
     case "gpt":
       return openai(env.OPENAI_MODEL || "gpt-6.2-astra");
     case "gemini":
@@ -37,9 +44,9 @@ export function languageModel(key: Exclude<ModelKey, "demo">) {
   }
 }
 
-export const canTranscribe = () => Boolean(env.OPENAI_API_KEY);
+/** Server orqali transkripsiya: Premium imkoniyati. Qolganlar brauzerning Web Speech API'sidan foydalanadi. */
+export const canTranscribe = (premium: boolean) => premium && Boolean(env.OPENAI_API_KEY);
 
 export const transcriptionModel = () =>
   openai.transcription(env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-transcribe");
 
-export const isAvailable = (key: ModelKey) => hasKey[key]();

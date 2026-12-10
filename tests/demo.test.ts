@@ -96,6 +96,16 @@ describe("tarif", () => {
     expect(quotaFrom("2026-12", 100, 100)).toMatchObject({ freeLeft: 0, paidLeft: 100, left: 100 });
     expect(quotaFrom("2026-12", 120, -1).left).toBe(0);
   });
+  it("Premium: oyiga 1000 ta, muddat oxiridan uzayadi", async () => {
+    const { quotaFrom, extendPremium, isPremium } = await import("../src/config/tarif");
+    expect(quotaFrom("2026-12", 150, 0, true)).toMatchObject({ monthly: 1000, freeLeft: 850, left: 850 });
+    const now = new Date("2026-12-10T00:00:00Z");
+    expect(extendPremium(null, 1, now).toISOString()).toBe("2027-01-10T00:00:00.000Z");
+    expect(extendPremium(new Date("2026-12-20T00:00:00Z"), 12, now).toISOString()).toBe("2027-12-20T00:00:00.000Z");
+    expect(extendPremium(new Date("2026-11-01T00:00:00Z"), 1, now).toISOString()).toBe("2027-01-10T00:00:00.000Z");
+    expect(isPremium(new Date("2026-12-09T00:00:00Z"), now)).toBe(false);
+    expect(isPremium(null, now)).toBe(false);
+  });
   it("davr Toshkent vaqti bo'yicha", async () => {
     const { periodOf } = await import("../src/config/tarif");
     // 31-dekabr 20:30 UTC = 1-yanvar 01:30 Toshkent

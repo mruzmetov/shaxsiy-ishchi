@@ -8,7 +8,7 @@ import { chatMessages, goals } from "@/db/schema";
 import { runAgent } from "@/lib/ai/agent";
 import { isModelKey } from "@/lib/ai/models";
 import { isAvailable } from "@/lib/ai/providers";
-import { chargeMessage, getQuota, refundMessage, type Charge } from "@/lib/billing";
+import { chargeMessage, getQuota, refundMessage, userIsPremium, type Charge } from "@/lib/billing";
 import type { Quota } from "@/config/tarif";
 import { requireUser } from "@/lib/dal";
 import { open, seal } from "@/lib/vault";
@@ -25,7 +25,10 @@ export async function sendMessage(raw: { text: string; model: string }): Promise
   const parsed = input.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const { text, model } = parsed.data;
-  if (!isModelKey(model) || !isAvailable(model)) return { error: "Bu model uchun API kalit ulanmagan" };
+  if (!isModelKey(model)) return { error: "Model noto'g'ri" };
+  if (!isAvailable(model, await userIsPremium(user.id))) {
+    return { error: "Bu model mavjud emas: API kalit ulanmagan yoki faqat Premium uchun" };
+  }
 
   // Demo rejim API pul sarflamaydi, shuning uchun limitga kirmaydi
   let charge: Charge | null = null;

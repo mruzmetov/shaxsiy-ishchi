@@ -72,6 +72,9 @@ Chat matnlari bazada shifrlangan holda saqlanadi (`seal()`).
 - Yechish atomar SQL bilan (`src/lib/billing.ts`), AI xato bersa xabar qaytariladi. Demo rejim limitga kirmaydi.
 - To'lov tizimlari `src/lib/payments/index.ts` da: Payme, Click, Uzum uchun joy tayyor, webhook `/api/tolov/<tizim>`.
   `markPurchasePaid` idempotent. Lokal sinov uchun `PAYMENTS_TEST_MODE=1`.
+- **Premium**: 49 000 so'm/oy yoki 490 000 so'm/yil (2 oy bepul). Oyiga 1 000 xabar, Claude Opus, server orqali
+  o'zbekcha transkripsiya (bepul tarifda brauzer Web Speech API ishlaydi). Bank ko'chirmasi importi va haftalik
+  tahlil "tez orada". `users.premium_until`; yangi to'lov muddatni amaldagi muddat oxiridan uzaytiradi.
 - Narx va limitlar `src/config/tarif.ts` da.
 
 ## Keyingi bosqichlar

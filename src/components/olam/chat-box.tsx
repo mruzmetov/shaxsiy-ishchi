@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendMessage } from "@/app/olam/actions";
 import type { ModelKey, ModelOption } from "@/lib/ai/models";
-import { TARIF, type Quota } from "@/config/tarif";
+import type { Quota } from "@/config/tarif";
 
 const EXAMPLES = [
   "Kapitalbankka 1 000 000 so'm omonat qo'ydim, 20% foiz bilan",
@@ -168,7 +168,7 @@ export function ChatBox({
               {models.map((m) => (
                 <option key={m.key} value={m.key} disabled={!m.available}>
                   {m.label}
-                  {m.available ? "" : " (kalit yo'q)"}
+                  {m.available ? "" : m.premiumOnly ? " (Premium)" : " (kalit yo'q)"}
                 </option>
               ))}
             </select>
@@ -205,7 +205,8 @@ export function ChatBox({
           <span className="text-red-600">Bu oygi bepul xabarlar tugadi</span>
         ) : (
           <span>
-            Bu oy: {quota.freeLeft}/{TARIF.freeMonthly} bepul
+            {quota.premium && <span className="mr-1 font-medium text-amber-600">Premium ·</span>}
+            Bu oy: {quota.freeLeft}/{quota.monthly} {quota.premium ? "xabar" : "bepul"}
             {quota.paidLeft > 0 && ` · +${quota.paidLeft} sotib olingan`}
           </span>
         )}

@@ -31,6 +31,8 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   /** Sotib olingan, hali ishlatilmagan AI xabarlari (oy o'tsa ham yonmaydi). */
   paidCredits: integer("paid_credits").notNull().default(0),
+  /** Premium obuna shu vaqtgacha amal qiladi (null yoki o'tgan sana = bepul tarif). */
+  premiumUntil: timestamp("premium_until", { withTimezone: true }),
   createdAt: createdAt(),
 });
 
@@ -205,14 +207,19 @@ export const aiUsage = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.period] })],
 );
 
+export const purchaseKind = pgEnum("purchase_kind", ["paket", "premium_oy", "premium_yil"]);
+
 export const purchaseStatus = pgEnum("purchase_status", ["kutilmoqda", "tolangan", "bekor"]);
 
-/** Xabar paketi xaridi. To'lov tizimi (Payme/Click/Uzum) providerRef orqali bog'lanadi. */
+/** Xarid: xabar paketi yoki Premium obuna. To'lov tizimi (Payme/Click/Uzum) providerRef orqali bog'lanadi. */
 export const creditPurchases = pgTable(
   "credit_purchases",
   {
     ...owned(),
-    messages: integer("messages").notNull(),
+    kind: purchaseKind("kind").notNull().default("paket"),
+    messages: integer("messages").notNull().default(0),
+    /** Premium uchun: necha oy qo'shiladi */
+    months: integer("months").notNull().default(0),
     amountUzs: integer("amount_uzs").notNull(),
     status: purchaseStatus("status").notNull().default("kutilmoqda"),
     provider: text("provider"),
