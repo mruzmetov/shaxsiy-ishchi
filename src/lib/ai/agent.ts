@@ -1,0 +1,95 @@
+import "server-only";
+import { generateText, isStepCount, tool, type ModelMessage } from "ai";
+import { todayISO } from "@/lib/format";
+import { applyIntent } from "./apply";
+import { linkGoal, parseDemo } from "./demo";
+import { intentDescriptions, intentSchemas, type Intent, type IntentType } from "./intents";
+import type { ModelKey } from "./models";
+import { languageModel } from "./providers";
+
+export type AgentResult = { reply: string; built: string[] };
+
+const BUILT_TEXT: Record<IntentType, string> = {
+  omonat: "bank",
+  tranzaksiya: "moliya binosi",
+  maqsad: "maqsad minorasi",
+  konikma: "akademiya",
+  goya: "g'oya chirog'i",
+  loyiha: "ustaxona",
+  orzu: "orzu qasri",
+};
+
+function systemPrompt(goals: { id: string; title: string }[]) {
+  return [
+    "Sen foydalanuvchining shaxsiy hayot paneli yordamchisisan. Foydalanuvchi chatga o'z hayoti haqida yozadi:",
+    "pul, omonat, xarajat, daromad, maqsad, ko'nikma, g'oya, loyiha, orzu. Har bir faktni mos tool bilan yoz.",
+    "Bitta xabarda bir nechta fakt bo'lsa, har biri uchun alohida tool chaqir. Summalarni raqamga aylantir",
+    "(masalan '1 mln' = 1000000). Valyuta aytilmasa UZS. Taxmin qilma: fakt bo'lmasa tool chaqirma,",
+    "qisqa savol ber. Agar yangi narsa maqsadga xizmat qilsa, goalId ni quyidagi ro'yxatdan qo'y.",
+    `Bugungi sana: ${todayISO()}.`,
+    goals.length
+      ? `Mavjud maqsadlar:\n${goals.map((g) => `- ${g.id}: ${g.title}`).join("\n")}`
+      : "Hozircha maqsadlar yo'q.",
+    "Oxirida o'zbek tilida (lotin) 1-2 gapli javob yoz: nima yozilganini va olamda nima qurilganini ayt.",
+  ].join("\n");
+}
+
+/**
+ * Bitta LLM + tool calling. Har bir ma'lumot turi alohida tool; tool'lar
+ * foydalanuvchi id'sini yopilma (closure) orqali oladi, model uni o'zgartira olmaydi.
+ */
+export async function runAgent(opts: {
+  userId: string;
+  model: ModelKey;
+  text: string;
+  history: ModelMessage[];
+  goals: { id: string; title: string }[];
+}): Promise<AgentResult> {
+  const built: string[] = [];
+  const save = async (intent: Intent) => {
+    const key = await applyIntent(opts.userId, intent);
+    built.push(key);
+    return { ok: true, built: BUILT_TEXT[intent.type] };
+  };
+
+  if (opts.model === "demo") {
+    const intents = parseDemo(opts.text);
+    const goalId = linkGoal(opts.text, opts.goals);
+    for (const i of intents) {
+      if (goalId && "goalId" in intentSchemas[i.type].shape) Object.assign(i.data, { goalId });
+      await save(i);
+    }
+    if (!intents.length) {
+      return {
+        built,
+        reply:
+          "Demo rejim bu gapni tushunmadi. Masalan: \"Kapitalbankka 1 mln so'm omonat qo'ydim\", \"Taksiga 30 ming to'ladim\", \"3 yilda uy olmoqchiman\". To'liq tushunish uchun Claude yoki ChatGPT kalitini ulang.",
+      };
+    }
+    return {
+      built,
+      reply: `Yozib qo'ydim. Olamda qurildi: ${intents.map((i) => BUILT_TEXT[i.type]).join(", ")}.`,
+    };
+  }
+
+  const tools = Object.fromEntries(
+    (Object.keys(intentSchemas) as IntentType[]).map((type) => [
+      type,
+      tool({
+        description: intentDescriptions[type],
+        inputSchema: intentSchemas[type],
+        execute: (data: Intent["data"]) => save({ type, data } as Intent),
+      }),
+    ]),
+  );
+
+  const result = await generateText({
+    model: languageModel(opts.model),
+    system: systemPrompt(opts.goals),
+    messages: [...opts.history, { role: "user", content: opts.text }],
+    tools,
+    stopWhen: isStepCount(5),
+  });
+
+  return { built, reply: result.text.trim() || "Yozib qo'ydim." };
+}

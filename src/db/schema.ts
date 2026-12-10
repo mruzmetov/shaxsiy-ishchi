@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   numeric,
   pgEnum,
   pgTable,
@@ -130,6 +131,62 @@ export const transactions = pgTable(
     occurredOn: date("occurred_on").notNull(),
   },
   (t) => [index("transactions_user_idx").on(t.userId, t.occurredOn)],
+);
+
+/** Omonat (bank depoziti). Olamda bank binosi bo'lib ko'rinadi. */
+export const savings = pgTable(
+  "savings",
+  {
+    ...owned(),
+    bank: text("bank").notNull(),
+    amount: numeric("amount", { precision: 16, scale: 2 }).notNull(),
+    currency: text("currency").notNull().default("UZS"),
+    rate: numeric("rate", { precision: 5, scale: 2 }),
+    note: text("note"),
+    goalId: uuid("goal_id").references(() => goals.id, { onDelete: "set null" }),
+    depositedOn: date("deposited_on").notNull(),
+  },
+  (t) => [index("savings_user_idx").on(t.userId)],
+);
+
+/** Ko'nikma: 1-5 daraja. Olamda akademiya binosi (qavatlar = daraja). */
+export const skills = pgTable(
+  "skills",
+  {
+    ...owned(),
+    name: text("name").notNull(),
+    level: integer("level").notNull().default(1),
+    category: text("category"),
+    note: text("note"),
+    goalId: uuid("goal_id").references(() => goals.id, { onDelete: "set null" }),
+  },
+  (t) => [index("skills_user_idx").on(t.userId)],
+);
+
+/** G'oya. Olamda yonib turgan chiroq ko'rinishida. */
+export const ideas = pgTable(
+  "ideas",
+  {
+    ...owned(),
+    title: text("title").notNull(),
+    note: text("note"),
+    goalId: uuid("goal_id").references(() => goals.id, { onDelete: "set null" }),
+  },
+  (t) => [index("ideas_user_idx").on(t.userId)],
+);
+
+export const chatRole = pgEnum("chat_role", ["user", "assistant"]);
+
+/** Chat tarixi. Matn shifrlangan holda saqlanadi (seal). */
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    ...owned(),
+    role: chatRole("role").notNull(),
+    contentEnc: text("content_enc").notNull(),
+    model: text("model"),
+  },
+  (t) => [index("chat_user_idx").on(t.userId, t.createdAt)],
 );
 
 export type User = typeof users.$inferSelect;

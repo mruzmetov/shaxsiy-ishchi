@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
+  ["/olam", "Olam (3D)"],
   ["/panel", "Bosh sahifa"],
   ["/panel/loyihalar", "Loyihalar"],
   ["/panel/maqsadlar", "Maqsadlar"],
