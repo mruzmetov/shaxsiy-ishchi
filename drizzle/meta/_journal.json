@@ -8,6 +8,27 @@
       "when": 1796824682552,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796899434885,
+      "tag": "0001_olam",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796908148578,
+      "tag": "0002_tarif",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796919371795,
+      "tag": "0003_premium",
+      "breakpoints": true
     }
   ]
 }

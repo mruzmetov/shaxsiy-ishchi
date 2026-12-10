@@ -1,0 +1,114 @@
+import { describe, expect, it } from "vitest";
+import { parseAmount, parseDemo } from "../src/lib/ai/demo";
+import { layoutWorld } from "../src/lib/world/layout";
+import { bankKey, flowKey } from "../src/lib/world/types";
+
+describe("parseAmount", () => {
+  it("raqamlar va ko'paytiruvchilar", () => {
+    expect(parseAmount("1000000 so'm")).toEqual({ amount: 1_000_000, currency: "UZS" });
+    expect(parseAmount("1 000 000 so'm")).toEqual({ amount: 1_000_000, currency: "UZS" });
+    expect(parseAmount("1,5 mln")).toEqual({ amount: 1_500_000, currency: "UZS" });
+    expect(parseAmount("500 ming so'm")).toEqual({ amount: 500_000, currency: "UZS" });
+    expect(parseAmount("$300")).toEqual({ amount: 300, currency: "USD" });
+    expect(parseAmount("200 dollar")).toEqual({ amount: 200, currency: "USD" });
+  });
+});
+
+describe("parseDemo", () => {
+  it("omonat → bank", () => {
+    const [i] = parseDemo("Men Kapitalbankka 1000000 so'm omonat qo'ydim, 20% foiz bilan");
+    expect(i.type).toBe("omonat");
+    if (i.type !== "omonat") return;
+    expect(i.data.bank).toBe("Kapitalbank");
+    expect(i.data.amount).toBe(1_000_000);
+    expect(i.data.rate).toBe(20);
+  });
+  it("nomsiz bank", () => {
+    const [i] = parseDemo("omonatga 1000000 so'm qo'ydim");
+    expect(i.type).toBe("omonat");
+    if (i.type === "omonat") expect(i.data.bank).toBe("Bank");
+  });
+  it("xarajat toifasi", () => {
+    const [i] = parseDemo("Taksiga 25 ming so'm to'ladim");
+    expect(i).toMatchObject({ type: "tranzaksiya", data: { kind: "xarajat", amount: 25_000, category: "transport" } });
+  });
+  it("daromad", () => {
+    const [i] = parseDemo("Bu oy 8 mln maosh oldim");
+    expect(i).toMatchObject({ type: "tranzaksiya", data: { kind: "daromad", category: "maosh" } });
+  });
+  it("maqsad, ko'nikma, g'oya, orzu, loyiha", () => {
+    const res = parseDemo(
+      "3 yilda uy sotib olmoqchiman. Python ni yaxshi bilaman. G'oya: Toshkentda kofe do'koni. Orzuim Yaponiyaga borish. Yangi loyiha boshladim: shaxsiy panel.",
+    );
+    expect(res.map((r) => r.type)).toEqual(["maqsad", "konikma", "goya", "orzu", "loyiha"]);
+    expect(res[0]).toMatchObject({ data: { horizon: "orta" } });
+    expect(res[1]).toMatchObject({ data: { name: "Python", level: 4 } });
+    expect(res[4]).toMatchObject({ data: { status: "jarayonda" } });
+  });
+  it("tushunilmagan matn bo'sh qaytadi", () => {
+    expect(parseDemo("salom")).toEqual([]);
+  });
+});
+
+describe("olam", () => {
+  it("kalitlar barqaror", () => {
+    expect(bankKey(" Kapitalbank ")).toBe("bank:kapitalbank");
+    expect(flowKey("xarajat", "Oziq-ovqat")).toBe("bozor:oziq-ovqat");
+    expect(flowKey("daromad", null)).toBe("ishxona:boshqa");
+  });
+  it("joylashuv deterministik va ustma-ust tushmaydi", () => {
+    const objs = Array.from({ length: 9 }, (_, i) => ({
+      key: `goya:${i}`,
+      kind: "goya" as const,
+      title: `${i}`,
+      level: 1,
+      details: [],
+      links: [],
+      createdAt: new Date(2026, 0, i + 1).toISOString(),
+    }));
+    const a = layoutWorld(objs);
+    const b = layoutWorld([...objs].reverse());
+    expect(a.placed.map((p) => [p.key, p.x, p.z])).toEqual(
+      [...b.placed].sort((x, y) => x.createdAt.localeCompare(y.createdAt)).map((p) => [p.key, p.x, p.z]),
+    );
+    expect(new Set(a.placed.map((p) => `${p.x},${p.z}`)).size).toBe(9);
+  });
+});
+
+describe("linkGoal", () => {
+  const goals = [
+    { id: "g1", title: "3 yilda uy sotib olish" },
+    { id: "g2", title: "Yaponiyaga sayohat" },
+  ];
+  it("'uchun' bo'lsa mos maqsadni topadi", async () => {
+    const { linkGoal } = await import("../src/lib/ai/demo");
+    expect(linkGoal("Uy uchun Kapitalbankka 1 mln omonat qo'ydim", goals)).toBe("g1");
+    expect(linkGoal("Yaponiyaga sayohat uchun yapon tilini o'rganyapman", goals)).toBe("g2");
+    expect(linkGoal("Kapitalbankka 1 mln omonat qo'ydim", goals)).toBeUndefined();
+  });
+});
+
+describe("tarif", () => {
+  it("bepul limit, keyin sotib olingan xabarlar", async () => {
+    const { quotaFrom, TARIF } = await import("../src/config/tarif");
+    expect(quotaFrom("2026-12", 0, 0)).toMatchObject({ freeLeft: TARIF.freeMonthly, paidLeft: 0, left: 100 });
+    expect(quotaFrom("2026-12", 100, 0).left).toBe(0);
+    expect(quotaFrom("2026-12", 100, 100)).toMatchObject({ freeLeft: 0, paidLeft: 100, left: 100 });
+    expect(quotaFrom("2026-12", 120, -1).left).toBe(0);
+  });
+  it("Premium: oyiga 1000 ta, muddat oxiridan uzayadi", async () => {
+    const { quotaFrom, extendPremium, isPremium } = await import("../src/config/tarif");
+    expect(quotaFrom("2026-12", 150, 0, true)).toMatchObject({ monthly: 1000, freeLeft: 850, left: 850 });
+    const now = new Date("2026-12-10T00:00:00Z");
+    expect(extendPremium(null, 1, now).toISOString()).toBe("2027-01-10T00:00:00.000Z");
+    expect(extendPremium(new Date("2026-12-20T00:00:00Z"), 12, now).toISOString()).toBe("2027-12-20T00:00:00.000Z");
+    expect(extendPremium(new Date("2026-11-01T00:00:00Z"), 1, now).toISOString()).toBe("2027-01-10T00:00:00.000Z");
+    expect(isPremium(new Date("2026-12-09T00:00:00Z"), now)).toBe(false);
+    expect(isPremium(null, now)).toBe(false);
+  });
+  it("davr Toshkent vaqti bo'yicha", async () => {
+    const { periodOf } = await import("../src/config/tarif");
+    // 31-dekabr 20:30 UTC = 1-yanvar 01:30 Toshkent
+    expect(periodOf(new Date("2026-12-31T20:30:00Z"))).toBe("2027-01");
+  });
+});
