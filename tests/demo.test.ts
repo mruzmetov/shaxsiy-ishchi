@@ -87,3 +87,18 @@ describe("linkGoal", () => {
     expect(linkGoal("Kapitalbankka 1 mln omonat qo'ydim", goals)).toBeUndefined();
   });
 });
+
+describe("tarif", () => {
+  it("bepul limit, keyin sotib olingan xabarlar", async () => {
+    const { quotaFrom, TARIF } = await import("../src/config/tarif");
+    expect(quotaFrom("2026-12", 0, 0)).toMatchObject({ freeLeft: TARIF.freeMonthly, paidLeft: 0, left: 100 });
+    expect(quotaFrom("2026-12", 100, 0).left).toBe(0);
+    expect(quotaFrom("2026-12", 100, 100)).toMatchObject({ freeLeft: 0, paidLeft: 100, left: 100 });
+    expect(quotaFrom("2026-12", 120, -1).left).toBe(0);
+  });
+  it("davr Toshkent vaqti bo'yicha", async () => {
+    const { periodOf } = await import("../src/config/tarif");
+    // 31-dekabr 20:30 UTC = 1-yanvar 01:30 Toshkent
+    expect(periodOf(new Date("2026-12-31T20:30:00Z"))).toBe("2027-01");
+  });
+});

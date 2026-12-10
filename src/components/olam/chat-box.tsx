@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendMessage } from "@/app/olam/actions";
 import type { ModelKey, ModelOption } from "@/lib/ai/models";
+import { TARIF, type Quota } from "@/config/tarif";
 
 const EXAMPLES = [
   "Kapitalbankka 1 000 000 so'm omonat qo'ydim, 20% foiz bilan",
@@ -34,11 +36,13 @@ export function ChatBox({
   models,
   initialModel,
   serverVoice,
+  quota: initialQuota,
   onResult,
 }: {
   models: ModelOption[];
   initialModel: ModelKey;
   serverVoice: boolean;
+  quota: Quota;
   onResult: (r: { reply?: string; built?: string[]; error?: string; text: string }) => void;
 }) {
   const [text, setText] = useState("");
@@ -47,6 +51,7 @@ export function ChatBox({
   const [menu, setMenu] = useState(false);
   const [rec, setRec] = useState<"off" | "on" | "busy">("off");
   const [voiceError, setVoiceError] = useState<string>();
+  const [quota, setQuota] = useState(initialQuota);
   const stopRef = useRef<() => void>(() => {});
   const area = useRef<HTMLTextAreaElement>(null);
 
@@ -62,6 +67,7 @@ export function ChatBox({
     if (!msg || pending) return;
     start(async () => {
       const res = await sendMessage({ text: msg, model });
+      if (res.quota) setQuota(res.quota);
       if (!res.error) setText("");
       onResult({ ...res, text: msg });
     });
@@ -119,6 +125,8 @@ export function ChatBox({
   }
 
   const current = models.find((m) => m.key === model);
+  const metered = model !== "demo";
+  const empty = metered && quota.left <= 0;
 
   return (
     <div className="relative">
@@ -181,7 +189,7 @@ export function ChatBox({
           <button
             type="button"
             onClick={submit}
-            disabled={pending || !text.trim()}
+            disabled={pending || !text.trim() || empty}
             aria-label="Yuborish"
             className="grid size-8 place-items-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-700 disabled:bg-zinc-300 dark:bg-white dark:text-zinc-900 dark:disabled:bg-zinc-700"
           >
@@ -190,6 +198,23 @@ export function ChatBox({
         </div>
       </div>
       {voiceError && <p className="mt-1 px-2 text-xs text-red-600">{voiceError}</p>}
+      <div className="mt-1.5 flex items-center gap-2 px-2 text-xs text-zinc-500">
+        {!metered ? (
+          <span>Demo rejim bepul va cheksiz</span>
+        ) : empty ? (
+          <span className="text-red-600">Bu oygi bepul xabarlar tugadi</span>
+        ) : (
+          <span>
+            Bu oy: {quota.freeLeft}/{TARIF.freeMonthly} bepul
+            {quota.paidLeft > 0 && ` · +${quota.paidLeft} sotib olingan`}
+          </span>
+        )}
+        {metered && (quota.left <= 10 || empty) && (
+          <Link href="/panel/tarif" className="ml-auto font-medium text-emerald-700 hover:underline">
+            Xabar olish
+          </Link>
+        )}
+      </div>
       {menu && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-2xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
           <p className="px-3 py-1.5 text-xs text-zinc-500">Namunalar</p>

@@ -8,10 +8,12 @@ import { chatMessages, goals } from "@/db/schema";
 import { runAgent } from "@/lib/ai/agent";
 import { isModelKey } from "@/lib/ai/models";
 import { isAvailable } from "@/lib/ai/providers";
+import { chargeMessage, getQuota, refundMessage, type Charge } from "@/lib/billing";
+import type { Quota } from "@/config/tarif";
 import { requireUser } from "@/lib/dal";
 import { open, seal } from "@/lib/vault";
 
-export type ChatState = { reply?: string; built?: string[]; error?: string };
+export type ChatState = { reply?: string; built?: string[]; error?: string; limit?: boolean; quota?: Quota };
 
 const input = z.object({
   text: z.string().trim().min(1, "Xabar bo'sh").max(2000, "Xabar juda uzun"),
@@ -24,6 +26,19 @@ export async function sendMessage(raw: { text: string; model: string }): Promise
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const { text, model } = parsed.data;
   if (!isModelKey(model) || !isAvailable(model)) return { error: "Bu model uchun API kalit ulanmagan" };
+
+  // Demo rejim API pul sarflamaydi, shuning uchun limitga kirmaydi
+  let charge: Charge | null = null;
+  if (model !== "demo") {
+    charge = await chargeMessage(user.id);
+    if (!charge) {
+      return {
+        limit: true,
+        quota: await getQuota(user.id),
+        error: "Bu oygi bepul xabarlar tugadi. Davom etish uchun xabar paketini oling.",
+      };
+    }
+  }
 
   const [recent, goalList] = await Promise.all([
     db
@@ -46,6 +61,7 @@ export async function sendMessage(raw: { text: string; model: string }): Promise
     result = await runAgent({ userId: user.id, model, text, history, goals: goalList });
   } catch (e) {
     console.error("AI xatosi", e);
+    if (charge) await refundMessage(user.id, charge);
     return { error: "AI javob bermadi. Birozdan keyin qayta urinib ko'ring yoki boshqa model tanlang." };
   }
 
@@ -56,5 +72,5 @@ export async function sendMessage(raw: { text: string; model: string }): Promise
     { userId: user.id, role: "assistant", contentEnc: seal(user.id, result.reply), model, createdAt: new Date(now + 1) },
   ]);
   revalidatePath("/olam");
-  return result;
+  return { ...result, quota: await getQuota(user.id) };
 }

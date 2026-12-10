@@ -5,6 +5,7 @@ import {
   integer,
   numeric,
   pgEnum,
+  primaryKey,
   pgTable,
   text,
   timestamp,
@@ -28,6 +29,8 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
+  /** Sotib olingan, hali ishlatilmagan AI xabarlari (oy o'tsa ham yonmaydi). */
+  paidCredits: integer("paid_credits").notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -187,6 +190,36 @@ export const chatMessages = pgTable(
     model: text("model"),
   },
   (t) => [index("chat_user_idx").on(t.userId, t.createdAt)],
+);
+
+/** Oylik bepul AI so'rovlari hisoblagichi. period = "YYYY-MM" (Toshkent vaqti). */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    period: text("period").notNull(),
+    used: integer("used").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.period] })],
+);
+
+export const purchaseStatus = pgEnum("purchase_status", ["kutilmoqda", "tolangan", "bekor"]);
+
+/** Xabar paketi xaridi. To'lov tizimi (Payme/Click/Uzum) providerRef orqali bog'lanadi. */
+export const creditPurchases = pgTable(
+  "credit_purchases",
+  {
+    ...owned(),
+    messages: integer("messages").notNull(),
+    amountUzs: integer("amount_uzs").notNull(),
+    status: purchaseStatus("status").notNull().default("kutilmoqda"),
+    provider: text("provider"),
+    providerRef: text("provider_ref"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+  },
+  (t) => [index("purchases_user_idx").on(t.userId, t.createdAt)],
 );
 
 export type User = typeof users.$inferSelect;

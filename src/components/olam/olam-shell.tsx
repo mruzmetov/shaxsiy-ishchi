@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ModelKey, ModelOption } from "@/lib/ai/models";
+import type { Quota } from "@/config/tarif";
 import type { WorldObject } from "@/lib/world/types";
 import { ChatBox } from "./chat-box";
 import { DetailsCard } from "./details-card";
@@ -25,6 +26,7 @@ export function OlamShell({
   initialModel,
   serverVoice,
   logout,
+  quota,
 }: {
   appName: string;
   userName: string;
@@ -34,6 +36,7 @@ export function OlamShell({
   initialModel: ModelKey;
   serverVoice: boolean;
   logout: () => Promise<void>;
+  quota: Quota;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
@@ -65,6 +68,7 @@ export function OlamShell({
           models={models}
           initialModel={initialModel}
           serverVoice={serverVoice}
+          quota={quota}
           onResult={(r) => {
             setMessages((m) => [
               ...m,

@@ -4,6 +4,7 @@ import { chatMessages } from "@/db/schema";
 import { site } from "@/config/site";
 import { OlamShell } from "@/components/olam/olam-shell";
 import { canTranscribe, defaultModel, modelOptions } from "@/lib/ai/providers";
+import { getQuota } from "@/lib/billing";
 import { requireUser } from "@/lib/dal";
 import { open } from "@/lib/vault";
 import { loadWorld } from "@/lib/world/load";
@@ -13,7 +14,7 @@ export const metadata = { title: "Olam" };
 
 export default async function OlamPage() {
   const user = await requireUser();
-  const [objects, recent] = await Promise.all([
+  const [objects, recent, quota] = await Promise.all([
     loadWorld(user.id),
     db
       .select()
@@ -21,6 +22,7 @@ export default async function OlamPage() {
       .where(eq(chatMessages.userId, user.id))
       .orderBy(desc(chatMessages.createdAt))
       .limit(6),
+    getQuota(user.id),
   ]);
   const history = recent.reverse().map((m) => ({ role: m.role, content: open(user.id, m.contentEnc) }));
 
@@ -34,6 +36,7 @@ export default async function OlamPage() {
       initialModel={defaultModel()}
       serverVoice={canTranscribe()}
       logout={logout}
+      quota={quota}
     />
   );
 }

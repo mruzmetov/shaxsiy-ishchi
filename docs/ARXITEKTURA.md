@@ -65,6 +65,15 @@ Chat matnlari bazada shifrlangan holda saqlanadi (`seal()`).
 | G'oya | Yonib turgan chiroq | - |
 | Loyiha | Ustaxona, jarayonda bo'lsa kran | Holati |
 
+## Tarif va limit
+
+- Har bir foydalanuvchiga oyiga 100 ta AI so'rovi bepul (`ai_usage`, davr Toshkent vaqti bo'yicha "YYYY-MM").
+- Limit tugagach 100 xabarlik paket: 25 000 so'm (`credit_purchases`, `users.paid_credits`). Sotib olingan xabarlar yonmaydi.
+- Yechish atomar SQL bilan (`src/lib/billing.ts`), AI xato bersa xabar qaytariladi. Demo rejim limitga kirmaydi.
+- To'lov tizimlari `src/lib/payments/index.ts` da: Payme, Click, Uzum uchun joy tayyor, webhook `/api/tolov/<tizim>`.
+  `markPurchasePaid` idempotent. Lokal sinov uchun `PAYMENTS_TEST_MODE=1`.
+- Narx va limitlar `src/config/tarif.ts` da.
+
 ## Keyingi bosqichlar
 
 1. Javobni oqim (streaming) bilan ko'rsatish va AI'ning "nima tushundim" kartasini tasdiqlash/tahrirlash.
