@@ -74,3 +74,23 @@ export function pickModel(text: string): ModelKey3D | undefined {
   const t = norm(text);
   return RULES.find(([, re]) => re.test(t))?.[0];
 }
+
+export const MODEL_ICON: Record<ModelKey3D, string> = {
+  telefon: "📱",
+  noutbuk: "💻",
+  soat: "⌚",
+  mashina: "🚗",
+  uy: "🏠",
+  samolyot: "✈️",
+  kitob: "📚",
+  diplom: "🎓",
+  sport: "🏋️",
+  gitara: "🎸",
+  uzuk: "💍",
+  tangalar: "💰",
+  raketa: "🚀",
+  kamera: "📷",
+  kubok: "🏆",
+  yurak: "❤️",
+  sovga: "🎁",
+};

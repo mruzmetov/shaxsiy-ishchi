@@ -6,11 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import type { ModelKey, ModelOption } from "@/lib/ai/models";
 import type { Quota } from "@/config/tarif";
 import { KIND_ZONE, type BuildingKind, type WorldObject, type Zone } from "@/lib/world/types";
+import { isFuture } from "@/lib/world/field-layout";
+import { MODEL_ICON } from "@/lib/world/models";
 import { ChatBox } from "./chat-box";
 import { DetailsCard } from "./details-card";
-import { DataTree } from "./tree";
+import { DataTree, KIND_ICON } from "./tree";
 
 const loading = () => <div className="grid h-full place-items-center text-sm text-zinc-500">Olam yuklanmoqda…</div>;
+const FieldCanvas = dynamic(() => import("./field-canvas"), { ssr: false, loading });
 const SceneCanvas = dynamic(() => import("./scene-canvas"), { ssr: false, loading });
 const WorldCanvas = dynamic(() => import("./world-canvas"), { ssr: false, loading });
 
@@ -51,7 +54,7 @@ export function OlamShell({
   const [showLinks, setShowLinks] = useState(true);
   const [messages, setMessages] = useState<Msg[]>(history);
   const [tab, setTab] = useState<"chat" | "ierarxiya">("chat");
-  const [view, setView] = useState<"sahna" | "shahar">("sahna");
+  const [view, setView] = useState<"maydon" | "sahna" | "shahar">("maydon");
   const [opened, setOpened] = useState<Zone[]>([]);
   const [focusZone, setFocusZone] = useState<Zone | null>(null);
   const [freshZones, setFreshZones] = useState<Zone[]>([]);
@@ -184,7 +187,9 @@ export function OlamShell({
 
       {/* O'ng tomon: gapga qarab shakllanadigan 3D olam */}
       <section className="relative h-[62dvh] shrink-0 overflow-hidden md:m-2 md:ml-0 md:h-auto md:rounded-2xl md:border md:border-zinc-200 dark:md:border-zinc-800">
-        {view === "sahna" ? (
+        {view === "maydon" ? (
+          <FieldCanvas objects={objects} selected={selected} onSelect={setSelected} fresh={fresh} showLinks={showLinks} />
+        ) : view === "sahna" ? (
           <SceneCanvas
             objects={objects}
             selected={selected}
@@ -202,7 +207,8 @@ export function OlamShell({
           <div className="pointer-events-auto flex rounded-full bg-white/90 p-0.5 text-xs font-medium shadow dark:bg-zinc-800/90">
             {(
               [
-                ["sahna", "Sahna"],
+                ["maydon", "Maydon"],
+                ["sahna", "Orollar"],
                 ["shahar", "Shahar"],
               ] as const
             ).map(([k, label]) => (
@@ -216,12 +222,13 @@ export function OlamShell({
               </button>
             ))}
           </div>
-          {view === "sahna" && !empty && (
+          {view !== "shahar" && !empty && (
             <button
               type="button"
               onClick={() => {
                 setSelected(null);
                 setFocusZone(null);
+                setFresh([]);
               }}
               className="pointer-events-auto rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-700 shadow dark:bg-zinc-800/90 dark:text-zinc-200"
             >
@@ -238,22 +245,80 @@ export function OlamShell({
             Bog&apos;lanishlar
           </button>
         </div>
-        {empty && view === "sahna" && (
+        {view === "maydon" && !empty && (
+          <div className="pointer-events-none absolute top-3 left-3 z-20 hidden rounded-xl border-[1.5px] border-zinc-900 bg-white/90 px-3 py-2 font-mono text-[11px] shadow-[2px_2px_0_#1f2329] md:block">
+            <p>☁️ Bulutlar: orzu, maqsad, g&apos;oya</p>
+            <p className="mt-0.5">▦ Yer: hozirgi hayotim</p>
+            <p className="mt-1 text-zinc-500">↻ Sudrang: aylantirish · g&apos;ildirak: yaqinlashtirish</p>
+          </div>
+        )}
+        {view === "maydon" && objects.length > 0 && (
+          <Timeline objects={objects} selected={selected} onSelect={setSelected} />
+        )}
+        {empty && view !== "shahar" && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center">
             <div className="rounded-2xl bg-white/70 px-5 py-4 shadow-sm backdrop-blur dark:bg-zinc-900/70">
               <p className="font-medium">Olamingiz hali bo&apos;sh</p>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                &quot;Mening orzularim bor…&quot; deb boshlang: bulutlar orasida orzular oroli paydo bo&apos;ladi.
+                Hozirgi hayotingiz (pul, ko&apos;nikma, ishlar) yerda, orzu va maqsadlaringiz bulutlarda quriladi.
               </p>
             </div>
           </div>
         )}
         {sel && (
-          <div className="absolute inset-x-3 bottom-3 z-20 flex justify-end md:inset-x-auto md:right-4 md:bottom-4">
+          <div className="absolute inset-x-3 bottom-3 z-30 flex justify-end md:inset-x-auto md:right-4 md:bottom-4">
             <DetailsCard object={sel} all={objects} onClose={() => setSelected(null)} onSelect={setSelected} />
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Pastki vaqt chizig'i: olam qanday o'sgani, bosilganda shu joyga yaqinlashadi */
+function Timeline({
+  objects,
+  selected,
+  onSelect,
+}: {
+  objects: WorldObject[];
+  selected: string | null;
+  onSelect: (k: string) => void;
+}) {
+  const list = [...objects].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-14);
+  return (
+    <div className={`absolute inset-x-4 bottom-3 z-20 hidden md:block ${selected ? "md:right-[18rem]" : ""}`}>
+      <div className="relative flex items-start gap-1 overflow-x-auto pb-1">
+        <div className="absolute top-[9px] right-2 left-2 h-px bg-zinc-300" />
+        {list.map((o, i) => {
+          const active = o.key === selected;
+          const future = isFuture(o);
+          return (
+            <button
+              key={o.key}
+              type="button"
+              onClick={() => onSelect(o.key)}
+              className="relative flex w-20 shrink-0 flex-col items-center gap-1 text-center font-mono text-[10px] text-zinc-500"
+              title={o.title}
+            >
+              <span
+                className={`grid size-[18px] place-items-center rounded-full border-[1.5px] text-[9px] ${
+                  active
+                    ? "border-emerald-600 bg-emerald-500 text-white"
+                    : future
+                      ? "border-violet-500 bg-white text-violet-600"
+                      : "border-zinc-400 bg-white text-zinc-600"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <span className={`line-clamp-2 leading-tight ${active ? "font-semibold text-zinc-900" : ""}`}>
+                {o.model ? MODEL_ICON[o.model] : KIND_ICON[o.kind]} {o.title}
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

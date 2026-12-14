@@ -67,6 +67,16 @@ moliya, bilim va ishlar o'z orollarida.
   orqali GLB model yaratish, bu Premium imkoniyati bo'lishi mumkin (har bir model pullik va 1-2 daqiqa oladi).
 - "Shahar" ko'rinishi (izometrik) ham saqlangan.
 
+## Maydon: hozirgi hayot yerda, kelajak bulutlarda
+
+"Maydon" — olamning asosiy (standart) ko'rinishi. Uslub izometrik xarita-diagrammalardan olingan: och krem fon, ingichka katak to'r, konturli maketlar, monospace yorliqlar, zonalar va strelkalar. Lekin sahna haqiqiy 3D: perspektiva kamera, sichqoncha/barmoq bilan aylantirish va yaqinlashtirish, soyalar.
+
+- **Yer** (hozirgi hayot): Moliya (bank, daromad, xarajat), Bilim (ko'nikmalar), Ishlar (loyihalar), Erishilganlar. Har biri rangli, uzuq chiziqli zona.
+- **Bulutlar** (kelajak): orzular, bajarilmagan maqsadlar, g'oyalar va rejadagi loyihalar. Bulutlarning soyasi yerga tushadi, yer qancha katta bo'lsa, bulutlar shuncha baland.
+- **Bog'lanishlar**: bulutdagi maqsad va yerdagi omonat orasida binafsha uzuq strelka.
+- **Timeline** (pastda): har bir yozilgan narsa qadam sifatida; bosilsa kamera o'sha joyga uchadi.
+- Kod: `src/lib/world/field-layout.ts` (joylashuv), `src/components/olam/field-canvas.tsx` (sahna).
+
 ## Bino turlari
 
 | Ma'lumot | Bino | Kattaligi |

@@ -173,3 +173,46 @@ describe("kontekst", () => {
     expect(pickModel("O'z uyimni quraman")).toBe("uy");
   });
 });
+
+describe("maydon", () => {
+  it("hozirgi narsalar yerda, kelajak bulutlarda", async () => {
+    const { fieldLayout, SKY_Y } = await import("../src/lib/world/field-layout");
+    const mk = (key: string, kind: string, extra = {}) => ({
+      key,
+      kind: kind as never,
+      title: key,
+      level: 2,
+      details: [],
+      links: [],
+      createdAt: new Date(2026, 0, key.length).toISOString(),
+      ...extra,
+    });
+    const res = fieldLayout([
+      mk("bank:a", "bank"),
+      mk("konikma:1", "konikma"),
+      mk("orzu:1", "orzu"),
+      mk("maqsad:1", "maqsad"),
+      mk("maqsad:22", "maqsad", { done: true }),
+      mk("loyiha:1", "loyiha", { level: 1 }),
+      mk("loyiha:22", "loyiha", { level: 2 }),
+      mk("goya:1", "goya"),
+    ]);
+    const layer = Object.fromEntries(res.items.map((i) => [i.key, i.layer]));
+    expect(layer).toEqual({
+      "bank:a": "yer",
+      "konikma:1": "yer",
+      "loyiha:22": "yer",
+      "maqsad:22": "yer",
+      "orzu:1": "bulut",
+      "maqsad:1": "bulut",
+      "loyiha:1": "bulut",
+      "goya:1": "bulut",
+    });
+    expect(res.items.filter((i) => i.layer === "bulut").every((i) => i.pos[1] >= SKY_Y)).toBe(true);
+    expect(res.zones.map((z) => z.key)).toEqual(["moliya", "bilim", "ishlar", "yutuqlar"]);
+    const pts = res.items.map((i) => i.pos);
+    for (let a = 0; a < pts.length; a++)
+      for (let b = a + 1; b < pts.length; b++)
+        expect(Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1], pts[a][2] - pts[b][2])).toBeGreaterThan(2);
+  });
+});
