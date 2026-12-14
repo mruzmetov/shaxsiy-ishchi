@@ -78,6 +78,8 @@ export const goals = pgTable(
     horizon: goalHorizon("horizon").notNull().default("orta"),
     targetDate: date("target_date"),
     done: boolean("done").notNull().default(false),
+    /** 3D maket kaliti (src/lib/world/models.ts), bo'sh bo'lsa nomdan tanlanadi */
+    visual: text("visual"),
   },
   (t) => [index("goals_user_idx").on(t.userId)],
 );
@@ -115,6 +117,7 @@ export const dreams = pgTable(
     description: text("description"),
     category: text("category"),
     achieved: boolean("achieved").notNull().default(false),
+    visual: text("visual"),
   },
   (t) => [index("dreams_user_idx").on(t.userId)],
 );

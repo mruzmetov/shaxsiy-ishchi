@@ -12,8 +12,17 @@ import { chargeMessage, getQuota, refundMessage, userIsPremium, type Charge } fr
 import type { Quota } from "@/config/tarif";
 import { requireUser } from "@/lib/dal";
 import { open, seal } from "@/lib/vault";
+import { zoneHint, type Zone } from "@/lib/world/types";
 
-export type ChatState = { reply?: string; built?: string[]; error?: string; limit?: boolean; quota?: Quota };
+export type ChatState = {
+  reply?: string;
+  built?: string[];
+  error?: string;
+  limit?: boolean;
+  quota?: Quota;
+  /** Gap qaysi sohaga tegishli: sahnada shu orol ochiladi */
+  zone?: Zone;
+};
 
 const input = z.object({
   text: z.string().trim().min(1, "Xabar bo'sh").max(2000, "Xabar juda uzun"),
@@ -75,5 +84,5 @@ export async function sendMessage(raw: { text: string; model: string }): Promise
     { userId: user.id, role: "assistant", contentEnc: seal(user.id, result.reply), model, createdAt: new Date(now + 1) },
   ]);
   revalidatePath("/olam");
-  return { ...result, quota: await getQuota(user.id) };
+  return { ...result, zone: zoneHint(text), quota: await getQuota(user.id) };
 }

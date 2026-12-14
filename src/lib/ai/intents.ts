@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MODEL_KEYS } from "../world/models";
 
 /**
  * Chatdan ajratiladigan ma'lumot turlari ("niyatlar"). Har biri LLM uchun
@@ -8,6 +9,10 @@ import { z } from "zod";
 const money = z.number().positive().max(1e13);
 const currency = z.enum(["UZS", "USD", "EUR", "RUB"]).default("UZS");
 const isoDate = z.iso.date();
+const visual = z
+  .enum(MODEL_KEYS)
+  .optional()
+  .describe("3D maket: aytilgan narsaga eng mos keladigani (iPhone → telefon, Yaponiyaga sayohat → samolyot). Mos kelmasa bo'sh qoldir");
 const goalId = z
   .uuid()
   .optional()
@@ -35,6 +40,7 @@ export const intentSchemas = {
     description: z.string().trim().max(500).optional(),
     horizon: z.enum(["qisqa", "orta", "uzoq"]).default("orta").describe("qisqa: <1 yil, orta: 1-3 yil, uzoq: 3+ yil"),
     targetDate: isoDate.optional(),
+    visual,
   }),
   konikma: z.object({
     name: z.string().trim().min(1).max(80),
@@ -57,6 +63,7 @@ export const intentSchemas = {
     title: z.string().trim().min(1).max(120),
     description: z.string().trim().max(500).optional(),
     category: z.string().trim().max(60).optional(),
+    visual,
   }),
 } as const;
 
@@ -68,9 +75,9 @@ export type Intent = {
 export const intentDescriptions: Record<IntentType, string> = {
   omonat: "Bankka omonat (depozit) qo'yilganini yozadi. Olamda bank binosi quriladi.",
   tranzaksiya: "Daromad yoki xarajatni yozadi. Olamda bozor (xarajat) yoki ishxona (daromad) quriladi.",
-  maqsad: "Kelajakdagi maqsadni yozadi. Olamda minora quriladi.",
+  maqsad: "Kelajakdagi maqsadni yozadi (masalan 'iPhone olaman'). Olamda maqsad cho'qqisida maketi paydo bo'ladi.",
   konikma: "Ko'nikmani (bilim, malaka) yozadi. Olamda akademiya quriladi.",
   goya: "G'oya yoki fikrni yozadi. Olamda chiroq paydo bo'ladi.",
   loyiha: "Loyiha yoki ishni yozadi (o'tmishdagi yoki hozirgi). Olamda ustaxona quriladi.",
-  orzu: "Orzuni yozadi. Olamda qasr quriladi.",
+  orzu: "Orzuni yozadi. Olamda bulutlar orasidagi orzular orolida maketi paydo bo'ladi. Bir nechta orzu aytilsa, har biri alohida.",
 };

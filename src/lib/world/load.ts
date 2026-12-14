@@ -3,7 +3,11 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dreams, goals, ideas, projects, savings, skills, transactions } from "@/db/schema";
 import { formatDate, formatMoney } from "@/lib/format";
+import { isModelKey3D, pickModel, type ModelKey3D } from "./models";
 import { bankKey, flowKey, type WorldObject } from "./types";
+
+const modelFor = (visual: string | null | undefined, ...text: (string | null | undefined)[]): ModelKey3D | undefined =>
+  isModelKey3D(visual) ? visual : pickModel(text.filter(Boolean).join(" "));
 
 const HORIZON: Record<string, string> = { qisqa: "Qisqa muddat", orta: "O'rta muddat", uzoq: "Uzoq muddat" };
 const STATUS: Record<string, string> = { rejada: "Rejada", jarayonda: "Jarayonda", tugallangan: "Tugallangan" };
@@ -146,6 +150,7 @@ export async function loadWorld(userId: string): Promise<WorldObject[]> {
       details: [...opt("Izoh", i.note), { label: "Qo'shilgan", value: formatDate(i.createdAt) }],
       links: goalLink(i.goalId),
       createdAt: iso(i.createdAt),
+      model: modelFor(null, i.title, i.note),
     });
   }
 
@@ -161,6 +166,7 @@ export async function loadWorld(userId: string): Promise<WorldObject[]> {
       links: [],
       href: "/panel/loyihalar",
       createdAt: iso(p.createdAt),
+      model: modelFor(null, p.title, p.description),
     });
   }
 
@@ -176,6 +182,7 @@ export async function loadWorld(userId: string): Promise<WorldObject[]> {
       links: [],
       href: "/panel/orzular",
       createdAt: iso(d.createdAt),
+      model: modelFor(d.visual, d.title, d.description, d.category),
     });
   }
 
@@ -198,6 +205,7 @@ export async function loadWorld(userId: string): Promise<WorldObject[]> {
       links: [],
       href: "/panel/maqsadlar",
       createdAt: iso(g.createdAt),
+      model: modelFor(g.visual, g.title, g.description),
     });
   }
 

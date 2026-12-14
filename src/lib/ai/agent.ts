@@ -6,17 +6,19 @@ import { linkGoal, parseDemo } from "./demo";
 import { intentDescriptions, intentSchemas, type Intent, type IntentType } from "./intents";
 import type { ModelKey } from "./models";
 import { languageModel } from "./providers";
+import { MODEL_LABELS_3D, pickModel } from "@/lib/world/models";
+import { zoneHint } from "@/lib/world/types";
 
 export type AgentResult = { reply: string; built: string[] };
 
 const BUILT_TEXT: Record<IntentType, string> = {
   omonat: "bank",
   tranzaksiya: "moliya binosi",
-  maqsad: "maqsad minorasi",
+  maqsad: "maqsad maketi",
   konikma: "akademiya",
   goya: "g'oya chirog'i",
   loyiha: "ustaxona",
-  orzu: "orzu qasri",
+  orzu: "orzu maketi",
 };
 
 function systemPrompt(goals: { id: string; title: string }[]) {
@@ -30,6 +32,8 @@ function systemPrompt(goals: { id: string; title: string }[]) {
     goals.length
       ? `Mavjud maqsadlar:\n${goals.map((g) => `- ${g.id}: ${g.title}`).join("\n")}`
       : "Hozircha maqsadlar yo'q.",
+    "Orzu va maqsadlar uchun visual maydoniga aytilgan narsaga mos 3D maketni tanla (iPhone → telefon).",
+    "Foydalanuvchi faqat 'Mening orzularim bor' desa, tool chaqirma: orzularini aytishini so'ra.",
     "Oxirida o'zbek tilida (lotin) 1-2 gapli javob yoz: nima yozilganini va olamda nima qurilganini ayt.",
   ].join("\n");
 }
@@ -53,11 +57,30 @@ export async function runAgent(opts: {
   };
 
   if (opts.model === "demo") {
-    const intents = parseDemo(opts.text);
+    // Oldingi xabar "Mening orzularim bor" bo'lsa, bu xabardagi "...olaman" ham orzu
+    // Oxirgi bir necha xabardan soha ishorasini topamiz ("orzularim bor" → keyingi gaplar ham orzu)
+    const prevZone = [...opts.history]
+      .slice(-8)
+      .reverse()
+      .filter((m) => m.role === "user" && typeof m.content === "string")
+      .map((m) => zoneHint(m.content as string))
+      .find(Boolean);
+    const ctx = prevZone === "orzular" ? "orzu" : prevZone === "maqsadlar" ? "maqsad" : null;
+    const intents = parseDemo(opts.text, ctx);
     const goalId = linkGoal(opts.text, opts.goals);
     for (const i of intents) {
       if (goalId && "goalId" in intentSchemas[i.type].shape) Object.assign(i.data, { goalId });
       await save(i);
+    }
+    const zone = zoneHint(opts.text);
+    if (!intents.length && (zone === "orzular" || zone === "maqsadlar")) {
+      return {
+        built,
+        reply:
+          zone === "orzular"
+            ? "Orzular oroli bulutlar orasida tayyor. Endi orzularingizni ayting, masalan: \"iPhone 18 Pro Max olaman\" yoki \"Yaponiyaga sayohat qilaman\"."
+            : "Maqsadlar cho'qqisi tayyor. Maqsadlaringizni ayting, masalan: \"3 yilda uy quraman\".",
+      };
     }
     if (!intents.length) {
       return {
@@ -68,7 +91,14 @@ export async function runAgent(opts: {
     }
     return {
       built,
-      reply: `Yozib qo'ydim. Olamda qurildi: ${intents.map((i) => BUILT_TEXT[i.type]).join(", ")}.`,
+      reply: `Yozib qo'ydim. Olamda paydo bo'ldi: ${intents
+        .map((i) => {
+          const m = "title" in i.data ? pickModel(i.data.title) : undefined;
+          return m && (i.type === "orzu" || i.type === "maqsad")
+            ? `${i.data.title} (${MODEL_LABELS_3D[m].toLowerCase()} maketi)`
+            : BUILT_TEXT[i.type];
+        })
+        .join(", ")}.`,
     };
   }
 

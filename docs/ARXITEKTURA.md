@@ -52,6 +52,21 @@ Subagent yoki fon jarayoni qachon kerak bo'ladi:
 
 Chat matnlari bazada shifrlangan holda saqlanadi (`seal()`).
 
+## Sahna: gapga qarab shakllanadigan 3D olam
+
+"Sahna" ko'rinishi (asosiy) perspektivali 3D fazo: har bir soha alohida uchib yurgan orol.
+"Mening orzularim bor" deyilsa bulutlar orasida orzular oroli paydo bo'ladi, keyingi
+"iPhone 18 Pro Max olaman" gapi esa shu orolda telefon maketini quradi. Maqsadlar cho'qqili orolda,
+moliya, bilim va ishlar o'z orollarida.
+
+- Maketlar katalogi: `src/lib/world/models.ts` (17 ta: telefon, noutbuk, soat, mashina, uy, samolyot, kitob,
+  diplom, sport, gitara, uzuk, tangalar, raketa, kamera, kubok, yurak, sovg'a). LLM `visual` maydonida
+  katalogdan tanlaydi, demo rejimda kalit so'zlar bo'yicha tanlanadi.
+- Maketlar kodda geometrik shakllardan yasalgan (`src/components/olam/models3d.tsx`), tashqi fayl yo'q.
+- Kelajakda: katalogda yo'q narsalar uchun matndan 3D model yaratuvchi xizmatlar (Meshy, Tripo kabi)
+  orqali GLB model yaratish, bu Premium imkoniyati bo'lishi mumkin (har bir model pullik va 1-2 daqiqa oladi).
+- "Shahar" ko'rinishi (izometrik) ham saqlangan.
+
 ## Bino turlari
 
 | Ma'lumot | Bino | Kattaligi |

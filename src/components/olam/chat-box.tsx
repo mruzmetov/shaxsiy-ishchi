@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import { sendMessage } from "@/app/olam/actions";
 import type { ModelKey, ModelOption } from "@/lib/ai/models";
 import type { Quota } from "@/config/tarif";
+import type { Zone } from "@/lib/world/types";
 
 const EXAMPLES = [
   "Kapitalbankka 1 000 000 so'm omonat qo'ydim, 20% foiz bilan",
@@ -38,14 +39,20 @@ export function ChatBox({
   serverVoice,
   quota: initialQuota,
   onResult,
+  sendRef,
+  text,
+  setText,
 }: {
+  text: string;
+  setText: Dispatch<SetStateAction<string>>;
   models: ModelOption[];
   initialModel: ModelKey;
   serverVoice: boolean;
   quota: Quota;
-  onResult: (r: { reply?: string; built?: string[]; error?: string; text: string }) => void;
+  onResult: (r: { reply?: string; built?: string[]; error?: string; text: string; zone?: Zone }) => void;
+  /** Tashqaridan darhol yuborish (masalan, tavsiya kartasi bosilganda) */
+  sendRef?: React.RefObject<((t: string) => void) | null>;
 }) {
-  const [text, setText] = useState("");
   const [model, setModel] = useState<ModelKey>(initialModel);
   const [pending, start] = useTransition();
   const [menu, setMenu] = useState(false);
@@ -62,8 +69,8 @@ export function ChatBox({
     el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
   }, [text]);
 
-  function submit() {
-    const msg = text.trim();
+  function submit(override?: string) {
+    const msg = (override ?? text).trim();
     if (!msg || pending) return;
     start(async () => {
       const res = await sendMessage({ text: msg, model });
@@ -72,6 +79,10 @@ export function ChatBox({
       onResult({ ...res, text: msg });
     });
   }
+
+  useEffect(() => {
+    if (sendRef) sendRef.current = (t: string) => submit(t);
+  });
 
   async function startVoice() {
     setVoiceError(undefined);
@@ -142,7 +153,7 @@ export function ChatBox({
               submit();
             }
           }}
-          placeholder="Hayotingizdagi biror narsani yozing yoki ayting…"
+          placeholder="Orzu, maqsad, pul, ko'nikma… yozing yoki ayting"
           aria-label="Xabar"
           className="w-full resize-none bg-transparent px-1 text-[15px] leading-relaxed outline-none placeholder:text-zinc-400"
         />
@@ -188,7 +199,7 @@ export function ChatBox({
           </button>
           <button
             type="button"
-            onClick={submit}
+            onClick={() => submit()}
             disabled={pending || !text.trim() || empty}
             aria-label="Yuborish"
             className="grid size-8 place-items-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-700 disabled:bg-zinc-300 dark:bg-white dark:text-zinc-900 dark:disabled:bg-zinc-700"
@@ -217,7 +228,7 @@ export function ChatBox({
         )}
       </div>
       {menu && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-2xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="absolute left-0 right-0 top-full z-20 mt-2 rounded-2xl md:top-auto md:bottom-full md:mt-0 md:mb-2 border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
           <p className="px-3 py-1.5 text-xs text-zinc-500">Namunalar</p>
           {EXAMPLES.map((ex) => (
             <button

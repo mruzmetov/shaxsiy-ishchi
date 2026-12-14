@@ -5,17 +5,25 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ModelKey, ModelOption } from "@/lib/ai/models";
 import type { Quota } from "@/config/tarif";
-import type { WorldObject } from "@/lib/world/types";
+import { KIND_ZONE, type BuildingKind, type WorldObject, type Zone } from "@/lib/world/types";
 import { ChatBox } from "./chat-box";
 import { DetailsCard } from "./details-card";
 import { DataTree } from "./tree";
 
-const WorldCanvas = dynamic(() => import("./world-canvas"), {
-  ssr: false,
-  loading: () => <div className="grid h-full place-items-center text-sm text-zinc-500">Olam yuklanmoqda…</div>,
-});
+const loading = () => <div className="grid h-full place-items-center text-sm text-zinc-500">Olam yuklanmoqda…</div>;
+const SceneCanvas = dynamic(() => import("./scene-canvas"), { ssr: false, loading });
+const WorldCanvas = dynamic(() => import("./world-canvas"), { ssr: false, loading });
 
 type Msg = { role: "user" | "assistant"; content: string; error?: boolean };
+
+const SUGGESTIONS = [
+  { title: "Orzularim", text: "Mening shunday orzularim bor: iPhone 18 Pro Max olish, Yaponiyaga sayohat va Tesla mashinasi" },
+  { title: "Maqsad", text: "3 yilda o'z uyimni quraman" },
+  { title: "Moliya", text: "Kapitalbankka 1 000 000 so'm omonat qo'ydim, 20% foiz bilan" },
+  { title: "Ko'nikma", text: "Python ni yaxshi bilaman" },
+];
+
+const kindOf = (key: string) => key.split(":")[0] as BuildingKind;
 
 export function OlamShell({
   appName,
@@ -42,85 +50,209 @@ export function OlamShell({
   const [fresh, setFresh] = useState<string[]>([]);
   const [showLinks, setShowLinks] = useState(true);
   const [messages, setMessages] = useState<Msg[]>(history);
+  const [tab, setTab] = useState<"chat" | "ierarxiya">("chat");
+  const [view, setView] = useState<"sahna" | "shahar">("sahna");
+  const [opened, setOpened] = useState<Zone[]>([]);
+  const [focusZone, setFocusZone] = useState<Zone | null>(null);
+  const [freshZones, setFreshZones] = useState<Zone[]>([]);
+  const [text, setText] = useState("");
+  const send = useRef<((t: string) => void) | null>(null);
   const sel = objects.find((o) => o.key === selected);
   const log = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    log.current?.scrollTo({ top: log.current.scrollHeight });
-  }, [messages]);
+    log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
+  }, [messages, tab]);
+
+  const empty = objects.length === 0 && opened.length === 0;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-zinc-50 md:grid md:h-dvh md:grid-cols-[400px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:overflow-hidden dark:bg-zinc-950">
-      {/* Yuqori: brend + chat */}
-      <section className="z-10 flex flex-col gap-3 border-b border-zinc-200 bg-white/80 p-3 backdrop-blur md:col-start-1 md:row-start-1 md:border-r md:border-b-0 md:p-4 dark:border-zinc-800 dark:bg-zinc-900/80">
-        <header className="flex items-center gap-2">
+    <div className="flex min-h-dvh flex-col bg-zinc-100 md:grid md:h-dvh md:grid-cols-[400px_minmax(0,1fr)] md:overflow-hidden dark:bg-zinc-950">
+      {/* Chap panel: chat (matn yoki ovoz) */}
+      <aside className="z-10 flex flex-col bg-zinc-50 md:min-h-0 dark:bg-zinc-900">
+        <header className="flex items-center gap-2 px-4 pt-3">
           <span className="text-lg font-semibold text-emerald-700">{appName}</span>
           <span className="truncate text-sm text-zinc-500">· {userName}</span>
-          <div className="ml-auto flex items-center gap-1 text-sm">
-            <Link href="/panel" className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
-              Jadval ko&apos;rinishi
-            </Link>
+          <nav className="ml-auto flex items-center gap-0.5 text-sm">
+            {[
+              ["/panel", "Jadval"],
+              ["/panel/tarif", "Tarif"],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                {label}
+              </Link>
+            ))}
             <form action={logout}>
-              <button className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">Chiqish</button>
+              <button className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800">Chiqish</button>
             </form>
-          </div>
+          </nav>
         </header>
-        <ChatBox
-          models={models}
-          initialModel={initialModel}
-          serverVoice={serverVoice}
-          quota={quota}
-          onResult={(r) => {
-            setMessages((m) => [
-              ...m,
-              ...(r.error ? [] : [{ role: "user" as const, content: r.text }]),
-              { role: "assistant" as const, content: r.error ?? r.reply ?? "", error: Boolean(r.error) },
-            ].slice(-12));
-            if (r.built?.length) {
-              setFresh(r.built);
-              setSelected(r.built[r.built.length - 1]);
-            }
-          }}
-        />
-        {messages.length > 0 && (
-          <div ref={log} className="max-h-32 overflow-y-auto rounded-xl bg-zinc-50 p-2 text-sm md:max-h-44 dark:bg-zinc-950">
-            {messages.slice(-6).map((m, i) => (
-              <p
-                key={i}
-                className={`px-1 py-0.5 ${m.role === "user" ? "text-zinc-500" : m.error ? "text-red-600" : "text-zinc-800 dark:text-zinc-100"}`}
+        <div className="mx-4 mt-3 flex gap-1 rounded-xl bg-zinc-200/60 p-1 text-sm dark:bg-zinc-800">
+          {(
+            [
+              ["chat", "Suhbat"],
+              ["ierarxiya", "Mening olamim"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setTab(k)}
+              className={`flex-1 rounded-lg px-3 py-1.5 ${tab === k ? "bg-white font-medium shadow-sm dark:bg-zinc-700" : "text-zinc-600 dark:text-zinc-400"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div ref={log} className="order-last max-h-[38dvh] min-h-0 flex-1 overflow-y-auto px-4 py-3 md:order-none md:max-h-none">
+          {tab === "ierarxiya" ? (
+            <DataTree objects={objects} selected={selected} onSelect={setSelected} />
+          ) : messages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-4 py-6 text-center">
+              <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-pink-400 text-2xl text-white shadow">✦</div>
+              <div>
+                <p className="text-xl font-semibold">Bugun nimani quramiz?</p>
+                <p className="mt-1 text-sm text-zinc-500">Gapiring yoki yozing: aytganlaringiz o&apos;ng tomonda 3D bo&apos;lib shakllanadi.</p>
+              </div>
+              <div className="grid w-full grid-cols-2 gap-2">
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s.title}
+                    type="button"
+                    onClick={() => send.current?.(s.text)}
+                    className="rounded-2xl border border-zinc-200 bg-white p-3 text-left text-sm shadow-sm transition hover:border-violet-300 hover:shadow dark:border-zinc-700 dark:bg-zinc-800"
+                  >
+                    <p className="font-medium">{s.title}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-zinc-500">{s.text}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-3 text-sm">
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <p key={i} className="ml-8 justify-self-end rounded-2xl rounded-br-md bg-zinc-900 px-3 py-2 text-white dark:bg-zinc-700">
+                    {m.content}
+                  </p>
+                ) : (
+                  <div key={i} className="mr-6 flex gap-2">
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-pink-400 text-xs text-white">✦</span>
+                    <p className={m.error ? "text-red-600" : "text-zinc-800 dark:text-zinc-100"}>{m.content}</p>
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="px-4 pt-3 md:pt-0 md:pb-4">
+          <ChatBox
+            models={models}
+            initialModel={initialModel}
+            serverVoice={serverVoice}
+            quota={quota}
+            text={text}
+            setText={setText}
+            sendRef={send}
+            onResult={(r) => {
+              setTab("chat");
+              setMessages((m) =>
+                [
+                  ...m,
+                  ...(r.error ? [] : [{ role: "user" as const, content: r.text }]),
+                  { role: "assistant" as const, content: r.error ?? r.reply ?? "", error: Boolean(r.error) },
+                ].slice(-40),
+              );
+              if (r.error) return;
+              const built = r.built ?? [];
+              const zones = [...new Set([...(r.zone ? [r.zone] : []), ...built.map((k) => KIND_ZONE[kindOf(k)])])];
+              const present = new Set<Zone>([...objects.map((o) => KIND_ZONE[o.kind]), ...opened]);
+              setFreshZones(zones.filter((z) => !present.has(z)));
+              if (r.zone) setOpened((o) => (o.includes(r.zone!) ? o : [...o, r.zone!]));
+              setFresh(built);
+              if (built.length === 1) {
+                setSelected(built[0]);
+              } else {
+                setSelected(null);
+                setFocusZone(zones[0] ?? null);
+              }
+            }}
+          />
+        </div>
+      </aside>
+
+      {/* O'ng tomon: gapga qarab shakllanadigan 3D olam */}
+      <section className="relative h-[62dvh] shrink-0 overflow-hidden md:m-2 md:ml-0 md:h-auto md:rounded-2xl md:border md:border-zinc-200 dark:md:border-zinc-800">
+        {view === "sahna" ? (
+          <SceneCanvas
+            objects={objects}
+            selected={selected}
+            onSelect={setSelected}
+            fresh={fresh}
+            showLinks={showLinks}
+            opened={opened}
+            focusZone={focusZone}
+            freshZones={freshZones}
+          />
+        ) : (
+          <WorldCanvas objects={objects} selected={selected} onSelect={setSelected} fresh={fresh} showLinks={showLinks} />
+        )}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap justify-end gap-2">
+          <div className="pointer-events-auto flex rounded-full bg-white/90 p-0.5 text-xs font-medium shadow dark:bg-zinc-800/90">
+            {(
+              [
+                ["sahna", "Sahna"],
+                ["shahar", "Shahar"],
+              ] as const
+            ).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setView(k)}
+                className={`rounded-full px-3 py-1.5 ${view === k ? "bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : "text-zinc-600 dark:text-zinc-300"}`}
               >
-                {m.role === "user" ? "Siz: " : "✦ "}
-                {m.content}
-              </p>
+                {label}
+              </button>
             ))}
           </div>
-        )}
-      </section>
-
-      {/* Olam */}
-      <section className="relative h-[60dvh] shrink-0 md:col-start-2 md:row-span-2 md:row-start-1 md:h-auto">
-        <WorldCanvas objects={objects} selected={selected} onSelect={setSelected} fresh={fresh} showLinks={showLinks} />
-        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex justify-end">
+          {view === "sahna" && !empty && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelected(null);
+                setFocusZone(null);
+              }}
+              className="pointer-events-auto rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-zinc-700 shadow dark:bg-zinc-800/90 dark:text-zinc-200"
+            >
+              Umumiy ko&apos;rinish
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setShowLinks((v) => !v)}
             className={`pointer-events-auto rounded-full px-3 py-1.5 text-xs font-medium shadow ${
-              showLinks ? "bg-violet-600 text-white" : "bg-white text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              showLinks ? "bg-violet-600 text-white" : "bg-white/90 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
             }`}
           >
-            Bog&apos;lanishlar {showLinks ? "yoqilgan" : "o'chiq"}
+            Bog&apos;lanishlar
           </button>
         </div>
+        {empty && view === "sahna" && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center p-6 text-center">
+            <div className="rounded-2xl bg-white/70 px-5 py-4 shadow-sm backdrop-blur dark:bg-zinc-900/70">
+              <p className="font-medium">Olamingiz hali bo&apos;sh</p>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+                &quot;Mening orzularim bor…&quot; deb boshlang: bulutlar orasida orzular oroli paydo bo&apos;ladi.
+              </p>
+            </div>
+          </div>
+        )}
         {sel && (
           <div className="absolute inset-x-3 bottom-3 z-20 flex justify-end md:inset-x-auto md:right-4 md:bottom-4">
             <DetailsCard object={sel} all={objects} onClose={() => setSelected(null)} onSelect={setSelected} />
           </div>
         )}
-      </section>
-
-      {/* Ierarxiya */}
-      <section className="overflow-y-auto border-t border-zinc-200 bg-white p-3 md:col-start-1 md:row-start-2 md:max-h-none md:border-t-0 md:border-r md:p-4 dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Mening olamim</p>
-        <DataTree objects={objects} selected={selected} onSelect={setSelected} />
       </section>
     </div>
   );

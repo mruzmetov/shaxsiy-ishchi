@@ -29,6 +29,13 @@
       "when": 1796919371795,
       "tag": "0003_premium",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797241284547,
+      "tag": "0004_maketlar",
+      "breakpoints": true
     }
   ]
 }

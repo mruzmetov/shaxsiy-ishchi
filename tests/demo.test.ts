@@ -112,3 +112,64 @@ describe("tarif", () => {
     expect(periodOf(new Date("2026-12-31T20:30:00Z"))).toBe("2027-01");
   });
 });
+
+describe("orzular va maketlar", () => {
+  it("ro'yxat va kontekst", async () => {
+    const { parseDemo } = await import("../src/lib/ai/demo");
+    const a = parseDemo("Mening shunday orzularim bor: iPhone 18 Pro Max olish, Yaponiyaga borish va uy qurish");
+    expect(a.map((i) => [i.type, "title" in i.data && i.data.title])).toEqual([
+      ["orzu", "iPhone 18 Pro Max"],
+      ["orzu", "Yaponiyaga borish"],
+      ["orzu", "Uy qurish"],
+    ]);
+    const b = parseDemo("Mening shunday orzularim bor. iPhone 18 Pro Max olaman. Tesla sotib olaman.");
+    expect(b.map((i) => i.type)).toEqual(["orzu", "orzu"]);
+    expect(b[0]).toMatchObject({ data: { title: "iPhone 18 Pro Max" } });
+    const c = parseDemo("iPhone 18 pro max olaman");
+    expect(c[0]).toMatchObject({ type: "maqsad", data: { title: "iPhone 18 pro max" } });
+  });
+  it("pickModel", async () => {
+    const { pickModel } = await import("../src/lib/world/models");
+    expect(pickModel("iPhone 18 Pro Max")).toBe("telefon");
+    expect(pickModel("Yaponiyaga borish")).toBe("samolyot");
+    expect(pickModel("Uy qurish")).toBe("uy");
+    expect(pickModel("Uylanish")).toBe("uzuk");
+    expect(pickModel("Tesla Model Y")).toBe("mashina");
+    expect(pickModel("Apple Watch")).toBe("soat");
+    expect(pickModel("O'z startapimni ochish")).toBe("raketa");
+    expect(pickModel("Baxtli bo'lish")).toBe("yurak");
+    expect(pickModel("Nimadir")).toBeUndefined();
+  });
+});
+
+describe("sahna", () => {
+  it("orollar faqat ma'lumot yoki chaqiruv bo'lsa ko'rinadi, narsalar ustma-ust tushmaydi", async () => {
+    const { sceneLayout } = await import("../src/lib/world/scene-layout");
+    expect(sceneLayout([])).toEqual([]);
+    expect(sceneLayout([], ["orzular"]).map((i) => i.zone)).toEqual(["orzular"]);
+    const objs = Array.from({ length: 14 }, (_, i) => ({
+      key: `orzu:${i}`,
+      kind: "orzu" as const,
+      title: `${i}`,
+      level: 3,
+      details: [],
+      links: [],
+      createdAt: new Date(2026, 0, i + 1).toISOString(),
+    }));
+    const [island] = sceneLayout(objs);
+    const pts = island.items.map((p) => p.pos);
+    for (let a = 0; a < pts.length; a++)
+      for (let b = a + 1; b < pts.length; b++)
+        expect(Math.hypot(pts[a][0] - pts[b][0], pts[a][2] - pts[b][2])).toBeGreaterThan(1.9);
+    expect(island.radius).toBeGreaterThan(Math.max(...pts.map((p) => Math.hypot(p[0] - island.center[0], p[2] - island.center[2]))));
+  });
+});
+
+describe("kontekst", () => {
+  it("'qilaman' va 'uyimni'", async () => {
+    const { parseDemo } = await import("../src/lib/ai/demo");
+    const { pickModel } = await import("../src/lib/world/models");
+    expect(parseDemo("Yaponiyaga sayohat qilaman. O'z uyimni quraman.", "orzu").map((i) => i.type)).toEqual(["orzu", "orzu"]);
+    expect(pickModel("O'z uyimni quraman")).toBe("uy");
+  });
+});
