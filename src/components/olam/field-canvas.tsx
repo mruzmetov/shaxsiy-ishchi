@@ -12,6 +12,7 @@ import { BackSide, Mesh, Quaternion, ShaderMaterial, Vector3, type Group } from 
 import { fieldLayout, type FieldItem, type FieldZone } from "@/lib/world/field-layout";
 import { MODEL_ICON } from "@/lib/world/models";
 import type { WorldObject } from "@/lib/world/types";
+import { BuildIn, HoverLift, Sway } from "./build-anim";
 import { Building } from "./buildings";
 import { Maket } from "./models3d";
 import { KIND_ICON } from "./tree";
@@ -201,7 +202,6 @@ function Item({
   const icon = o.model ? MODEL_ICON[o.model] : KIND_ICON[o.kind];
   const body = (
     <Inked>
-      {sky && <CloudBase />}
       <group scale={sky ? 0.8 : 0.85}>
         {o.model ? <Maket model={o.model} /> : <Building kind={o.kind} level={o.level} done={o.done} />}
       </group>
@@ -240,15 +240,26 @@ function Item({
           {(selected || hover) && <SquareLine w={2.9} d={2.9} y={0.03} color="#16a34a" />}
         </group>
       )}
-      <Pop active={fresh}>
+      <HoverLift on={hover || selected}>
         {sky ? (
           <Float speed={1.4} rotationIntensity={0} floatIntensity={0.5} floatingRange={[-0.15, 0.15]}>
-            {body}
+            <Pop active={fresh}>
+              <Inked>
+                <CloudBase />
+              </Inked>
+            </Pop>
+            <BuildIn active={fresh} mode="bulut">
+              <Sway seed={o.key.length}>{body}</Sway>
+            </BuildIn>
           </Float>
         ) : (
-          <group position={[0, 0.16, 0]}>{body}</group>
+          <group position={[0, 0.16, 0]}>
+            <BuildIn active={fresh} mode="yer">
+              {body}
+            </BuildIn>
+          </group>
         )}
-      </Pop>
+      </HoverLift>
       {(!compact || selected || hover) && (
         <Html
           position={[0, sky ? -1.1 : 0.1, sky ? 0.9 : 1.5]}
@@ -396,7 +407,7 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
   return (
     <Canvas
       shadows
-      gl={{ alpha: true, antialias: true }}
+      gl={{ alpha: true, antialias: true, localClippingEnabled: true }}
       dpr={[1, 2]}
       camera={{ position: [26, 22, 26], fov: FOV, near: 0.5, far: 600 }}
       onPointerMissed={() => onSelect(null)}
