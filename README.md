@@ -7,9 +7,17 @@ ro'yxatdan o'tadi va faqat o'z ma'lumotlarini ko'radi.
 > Brend nomi hali tanlanmagan. Nomni `NEXT_PUBLIC_APP_NAME` muhit o'zgaruvchisi
 > yoki `src/config/site.ts` orqali o'zgartiring.
 
+## Olam (3D)
+
+Kirgandan keyin asosiy sahifa `/olam`: chapda chat (model tanlash, ovozli kiritish) va ma'lumotlar
+ierarxiyasi, qolgan qismda izometrik 3D olam. Chatga yozilgan har bir fakt (omonat, xarajat, maqsad,
+ko'nikma, g'oya, loyiha, orzu) bazaga yoziladi va olamda bino bo'lib paydo bo'ladi. API kalitlari
+bo'lmasa "Demo" rejim oddiy qoidalar bilan ishlaydi. Arxitektura: [docs/ARXITEKTURA.md](docs/ARXITEKTURA.md).
+
 ## Texnologiyalar
 
 - **Next.js 16** (App Router, Server Actions) + TypeScript + Tailwind CSS 4
+- **three.js + React Three Fiber** (3D olam), **Vercel AI SDK** (Claude, ChatGPT, Gemini; ovoz → matn)
 - **PostgreSQL** + **Drizzle ORM** (migratsiyalar `drizzle/` papkasida)
 - **O'z autentifikatsiya tizimi**: Argon2id parol xeshi, bazada saqlanadigan sessiyalar
   (cookie'da tasodifiy token, bazada faqat uning SHA-256 xeshi)

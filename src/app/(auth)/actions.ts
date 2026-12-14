@@ -38,7 +38,7 @@ export async function register(_: ActionState, fd: FormData): Promise<ActionStat
     .values({ name: data.name, email: data.email, passwordHash: await hashPassword(data.password) })
     .returning({ id: users.id });
   await createSession(user.id);
-  redirect("/panel");
+  redirect("/olam");
 }
 
 export async function login(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -51,7 +51,7 @@ export async function login(_: ActionState, fd: FormData): Promise<ActionState> 
   if (!user || !ok) return { error: "Email yoki parol noto'g'ri" };
 
   await createSession(user.id);
-  redirect("/panel");
+  redirect("/olam");
 }
 
 export async function logout() {
