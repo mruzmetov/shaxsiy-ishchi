@@ -20,7 +20,10 @@ const WorldCanvas = dynamic(() => import("./world-canvas"), { ssr: false, loadin
 type Msg = { role: "user" | "assistant"; content: string; error?: boolean };
 
 const SUGGESTIONS = [
-  { title: "Orzularim", text: "Mening shunday orzularim bor: iPhone 18 Pro Max olish, Yaponiyaga sayohat va Tesla mashinasi" },
+  {
+    title: "Orzularim",
+    text: "Mening shunday orzularim bor: iPhone 18 Pro Max olish, Yaponiyaga sayohat va Tesla mashinasi",
+  },
   { title: "Maqsad", text: "3 yilda o'z uyimni quraman" },
   { title: "Moliya", text: "Kapitalbankka 1 000 000 so'm omonat qo'ydim, 20% foiz bilan" },
   { title: "Ko'nikma", text: "Python ni yaxshi bilaman" },
@@ -80,12 +83,18 @@ export function OlamShell({
               ["/panel", "Jadval"],
               ["/panel/tarif", "Tarif"],
             ].map(([href, label]) => (
-              <Link key={href} href={href} className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800">
+              <Link
+                key={href}
+                href={href}
+                className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
                 {label}
               </Link>
             ))}
             <form action={logout}>
-              <button className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800">Chiqish</button>
+              <button className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                Chiqish
+              </button>
             </form>
           </nav>
         </header>
@@ -107,15 +116,22 @@ export function OlamShell({
           ))}
         </div>
 
-        <div ref={log} className="order-last max-h-[38dvh] min-h-0 flex-1 overflow-y-auto px-4 py-3 md:order-none md:max-h-none">
+        <div
+          ref={log}
+          className="order-last max-h-[38dvh] min-h-0 flex-1 overflow-y-auto px-4 py-3 md:order-none md:max-h-none"
+        >
           {tab === "ierarxiya" ? (
             <DataTree objects={objects} selected={selected} onSelect={setSelected} />
           ) : messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 py-6 text-center">
-              <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-pink-400 text-2xl text-white shadow">✦</div>
+              <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-pink-400 text-2xl text-white shadow">
+                ✦
+              </div>
               <div>
                 <p className="text-xl font-semibold">Bugun nimani quramiz?</p>
-                <p className="mt-1 text-sm text-zinc-500">Gapiring yoki yozing: aytganlaringiz o&apos;ng tomonda 3D bo&apos;lib shakllanadi.</p>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Gapiring yoki yozing: aytganlaringiz o&apos;ng tomonda 3D bo&apos;lib shakllanadi.
+                </p>
               </div>
               <div className="grid w-full grid-cols-2 gap-2">
                 {SUGGESTIONS.map((s) => (
@@ -135,12 +151,17 @@ export function OlamShell({
             <div className="grid gap-3 text-sm">
               {messages.map((m, i) =>
                 m.role === "user" ? (
-                  <p key={i} className="ml-8 justify-self-end rounded-2xl rounded-br-md bg-zinc-900 px-3 py-2 text-white dark:bg-zinc-700">
+                  <p
+                    key={i}
+                    className="ml-8 justify-self-end rounded-2xl rounded-br-md bg-zinc-900 px-3 py-2 text-white dark:bg-zinc-700"
+                  >
                     {m.content}
                   </p>
                 ) : (
                   <div key={i} className="mr-6 flex gap-2">
-                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-pink-400 text-xs text-white">✦</span>
+                    <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-pink-400 text-xs text-white">
+                      ✦
+                    </span>
                     <p className={m.error ? "text-red-600" : "text-zinc-800 dark:text-zinc-100"}>{m.content}</p>
                   </div>
                 ),
@@ -186,9 +207,19 @@ export function OlamShell({
       </aside>
 
       {/* O'ng tomon: gapga qarab shakllanadigan 3D olam */}
-      <section className="relative h-[62dvh] shrink-0 overflow-hidden md:m-2 md:ml-0 md:h-auto md:rounded-2xl md:border md:border-zinc-200 dark:md:border-zinc-800">
+      <section
+        className={`relative h-[62dvh] shrink-0 overflow-hidden md:m-2 md:ml-0 md:h-auto md:rounded-2xl md:border md:border-zinc-200/80 md:shadow-[0_1px_3px_rgba(15,23,42,.06)] dark:md:border-zinc-800 ${
+          view === "maydon" ? "bg-[radial-gradient(120%_90%_at_50%_0%,#fffdf8_0%,#f6f2e9_55%,#eee8dc_100%)]" : ""
+        }`}
+      >
         {view === "maydon" ? (
-          <FieldCanvas objects={objects} selected={selected} onSelect={setSelected} fresh={fresh} showLinks={showLinks} />
+          <FieldCanvas
+            objects={objects}
+            selected={selected}
+            onSelect={setSelected}
+            fresh={fresh}
+            showLinks={showLinks}
+          />
         ) : view === "sahna" ? (
           <SceneCanvas
             objects={objects}
@@ -201,7 +232,13 @@ export function OlamShell({
             freshZones={freshZones}
           />
         ) : (
-          <WorldCanvas objects={objects} selected={selected} onSelect={setSelected} fresh={fresh} showLinks={showLinks} />
+          <WorldCanvas
+            objects={objects}
+            selected={selected}
+            onSelect={setSelected}
+            fresh={fresh}
+            showLinks={showLinks}
+          />
         )}
         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-wrap justify-end gap-2">
           <div className="pointer-events-auto flex rounded-full bg-white/90 p-0.5 text-xs font-medium shadow dark:bg-zinc-800/90">
@@ -246,10 +283,27 @@ export function OlamShell({
           </button>
         </div>
         {view === "maydon" && !empty && (
-          <div className="pointer-events-none absolute top-3 left-3 z-20 hidden rounded-xl border-[1.5px] border-zinc-900 bg-white/90 px-3 py-2 font-mono text-[11px] shadow-[2px_2px_0_#1f2329] md:block">
-            <p>☁️ Bulutlar: orzu, maqsad, g&apos;oya</p>
-            <p className="mt-0.5">▦ Yer: hozirgi hayotim</p>
-            <p className="mt-1 text-zinc-500">↻ Sudrang: aylantirish · g&apos;ildirak: yaqinlashtirish</p>
+          <div className="pointer-events-none absolute top-3 left-3 z-20 hidden w-64 rounded-2xl border border-zinc-200/80 bg-white/80 p-3 text-xs text-zinc-700 shadow-[0_8px_24px_-12px_rgba(15,23,42,.25)] backdrop-blur-md md:block">
+            <p className="font-mono text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">Mening olamim</p>
+            <p className="mt-2 flex items-center gap-2">
+              <span className="grid size-5 place-items-center rounded-md bg-violet-50 text-[11px] ring-1 ring-violet-200">
+                ☁️
+              </span>
+              <span>
+                <b className="font-medium text-zinc-900">Bulutlar</b> · orzu, maqsad, g&apos;oya
+              </span>
+            </p>
+            <p className="mt-1.5 flex items-center gap-2">
+              <span className="grid size-5 place-items-center rounded-md bg-emerald-50 text-[11px] ring-1 ring-emerald-200">
+                ▦
+              </span>
+              <span>
+                <b className="font-medium text-zinc-900">Yer</b> · hozirgi hayotim
+              </span>
+            </p>
+            <p className="mt-2 border-t border-zinc-100 pt-2 text-[11px] text-zinc-400">
+              Sudrang — aylantirish, g&apos;ildirak — yaqinlashtirish
+            </p>
           </div>
         )}
         {view === "maydon" && objects.length > 0 && (
@@ -288,8 +342,8 @@ function Timeline({
   const list = [...objects].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-14);
   return (
     <div className={`absolute inset-x-4 bottom-3 z-20 hidden md:block ${selected ? "md:right-[18rem]" : ""}`}>
-      <div className="relative flex items-start gap-1 overflow-x-auto pb-1">
-        <div className="absolute top-[9px] right-2 left-2 h-px bg-zinc-300" />
+      <div className="relative flex items-start gap-1 overflow-x-auto rounded-2xl border border-zinc-200/80 bg-white/75 px-2 pt-2 pb-1.5 shadow-[0_8px_24px_-14px_rgba(15,23,42,.3)] backdrop-blur-md">
+        <div className="absolute top-[17px] right-6 left-6 h-px bg-gradient-to-r from-zinc-200 via-zinc-300 to-zinc-200" />
         {list.map((o, i) => {
           const active = o.key === selected;
           const future = isFuture(o);
@@ -298,7 +352,7 @@ function Timeline({
               key={o.key}
               type="button"
               onClick={() => onSelect(o.key)}
-              className="relative flex w-20 shrink-0 flex-col items-center gap-1 text-center font-mono text-[10px] text-zinc-500"
+              className="group relative flex w-24 shrink-0 flex-col items-center gap-1 rounded-lg py-0.5 text-center font-mono text-[10px] text-zinc-500 hover:bg-zinc-100/70"
               title={o.title}
             >
               <span
@@ -312,7 +366,9 @@ function Timeline({
               >
                 {i + 1}
               </span>
-              <span className={`line-clamp-2 leading-tight ${active ? "font-semibold text-zinc-900" : ""}`}>
+              <span
+                className={`w-full truncate px-1 leading-tight ${active ? "font-semibold text-zinc-900" : "group-hover:text-zinc-800"}`}
+              >
                 {o.model ? MODEL_ICON[o.model] : KIND_ICON[o.kind]} {o.title}
               </span>
             </button>

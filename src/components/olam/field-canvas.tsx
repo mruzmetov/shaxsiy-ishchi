@@ -7,7 +7,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, Grid, Html, Line, OrbitControls } from "@react-three/drei";
+import { Float, Grid, Html, Line, OrbitControls, QuadraticBezierLine, RoundedBox } from "@react-three/drei";
 import { BackSide, Mesh, Quaternion, ShaderMaterial, Vector3, type Group } from "three";
 import { fieldLayout, type FieldItem, type FieldZone } from "@/lib/world/field-layout";
 import { MODEL_ICON } from "@/lib/world/models";
@@ -29,9 +29,9 @@ const INK = "#1f2329";
 /** Qora kontur ("inverted hull"): har bir mesh ortidan normal bo'ylab kengaytirilgan qora nusxa */
 const inkMaterial = new ShaderMaterial({
   side: BackSide,
-  uniforms: { t: { value: 0.035 } },
+  uniforms: { t: { value: 0.022 } },
   vertexShader: `uniform float t; void main(){ vec3 p = position + normal * t; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-  fragmentShader: `void main(){ gl_FragColor = vec4(0.12, 0.137, 0.16, 1.0); }`,
+  fragmentShader: `void main(){ gl_FragColor = vec4(0.17, 0.19, 0.23, 1.0); }`,
 });
 
 function Inked({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,7 @@ function Inked({ children }: { children: React.ReactNode }) {
     ref.current?.traverse((o) => {
       const m = o as Mesh;
       const mat = m.material as { transparent?: boolean } | undefined;
-      if (m.isMesh && !m.userData.ink && !mat?.transparent) meshes.push(m);
+      if (m.isMesh && !m.userData.ink && !m.userData.noInk && !mat?.transparent) meshes.push(m);
     });
     const added = meshes.map((m) => {
       const ink = new Mesh(m.geometry, inkMaterial);
@@ -87,10 +87,20 @@ function Pill({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border-[1.5px] font-mono font-semibold shadow-[2px_2px_0_#1f2329] ${
-        compact ? "max-w-32 gap-1 px-1.5 text-[9px]" : "max-w-52 gap-1.5 px-2.5 py-0.5 text-[11px]"
-      } ${dark ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-900 bg-white text-zinc-900"}`}
-      style={tone ? { borderColor: tone, color: tone, boxShadow: `2px 2px 0 ${tone}` } : undefined}
+      className={`inline-flex items-center whitespace-nowrap rounded-full border font-mono backdrop-blur-sm transition-colors ${
+        compact ? "max-w-32 gap-1 px-1.5 py-px text-[9px]" : "max-w-52 gap-1.5 px-2.5 py-[3px] text-[11px]"
+      } ${
+        dark
+          ? "border-zinc-900 bg-zinc-900 font-semibold text-white shadow-[0_6px_16px_-6px_rgba(15,23,42,.55)]"
+          : tone
+            ? "font-bold tracking-wider"
+            : "border-zinc-200 bg-white/95 font-medium text-zinc-800 shadow-[0_1px_2px_rgba(15,23,42,.06),0_6px_14px_-8px_rgba(15,23,42,.35)]"
+      }`}
+      style={
+        tone && !dark
+          ? { borderColor: `${tone}59`, color: tone, background: `color-mix(in srgb, ${tone} 9%, white)` }
+          : undefined
+      }
     >
       <span aria-hidden>{icon}</span>
       <span className="truncate">{text}</span>
@@ -119,7 +129,18 @@ function SquareLine({
     [-w / 2, y, d / 2],
     [-w / 2, y, -d / 2],
   ];
-  return <Line points={pts} color={color} lineWidth={1.6} dashed={dashed} dashSize={0.35} gapSize={0.25} />;
+  return (
+    <Line
+      points={pts}
+      color={color}
+      lineWidth={1.3}
+      dashed={dashed}
+      dashSize={0.3}
+      gapSize={0.22}
+      transparent
+      opacity={0.85}
+    />
+  );
 }
 
 function Zone({ z, compact }: { z: FieldZone; compact: boolean }) {
@@ -127,11 +148,11 @@ function Zone({ z, compact }: { z: FieldZone; compact: boolean }) {
     <group position={[z.x, 0, z.z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
         <planeGeometry args={[z.w + 0.6, z.d + 0.6]} />
-        <meshBasicMaterial color={z.color} transparent opacity={0.07} depthWrite={false} />
+        <meshBasicMaterial color={z.color} transparent opacity={0.06} depthWrite={false} />
       </mesh>
       <SquareLine w={z.w + 0.6} d={z.d + 0.6} color={z.color} dashed />
       <Html position={[-z.w / 2 - 0.3, 0.05, z.d / 2 + 0.3]} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
-        <div className="-translate-y-1/2">
+        <div className="-translate-x-[104%] -translate-y-1/2">
           <Pill icon={z.icon} text={z.label.toUpperCase()} tone={z.color} compact={compact} />
         </div>
       </Html>
@@ -140,19 +161,22 @@ function Zone({ z, compact }: { z: FieldZone; compact: boolean }) {
 }
 
 function CloudBase() {
+  // Momiq bulut: bir nechta shar, kontursiz va soyasiz (yerga dog' tushirmasin)
   const puffs: [number, number, number, number][] = [
-    [0, 0, 0, 0.95],
-    [0.85, -0.1, 0.25, 0.7],
-    [-0.85, -0.1, -0.15, 0.72],
-    [0.25, -0.05, -0.8, 0.65],
-    [-0.3, -0.1, 0.8, 0.62],
+    [0, 0.05, 0, 0.95],
+    [0.9, -0.12, 0.2, 0.68],
+    [-0.9, -0.1, -0.1, 0.7],
+    [0.3, -0.08, -0.85, 0.62],
+    [-0.35, -0.12, 0.85, 0.6],
+    [0.75, -0.2, -0.6, 0.5],
+    [-0.75, -0.2, 0.6, 0.5],
   ];
   return (
-    <group position={[0, -0.55, 0]} scale={[1.25, 0.55, 1.25]}>
+    <group position={[0, -0.55, 0]} scale={[1.3, 0.55, 1.3]}>
       {puffs.map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <sphereGeometry args={[r, 18, 12]} />
-          <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.25} roughness={1} />
+        <mesh key={i} position={[x, y, z]} userData={{ noShadow: true }}>
+          <sphereGeometry args={[r, 24, 16]} />
+          <meshLambertMaterial color="#ffffff" emissive="#f5f7ff" emissiveIntensity={0.8} />
         </mesh>
       ))}
     </group>
@@ -186,6 +210,7 @@ function Item({
   return (
     <group
       position={o.pos}
+      userData={{ sky }}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(o.key);
@@ -200,13 +225,19 @@ function Item({
         document.body.style.cursor = "";
       }}
     >
-      {!sky && (selected || hover) && (
+      {!sky && (
         <group>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-            <planeGeometry args={[2.6, 2.6]} />
-            <meshBasicMaterial color="#22c55e" transparent opacity={0.18} depthWrite={false} />
-          </mesh>
-          <SquareLine w={2.6} d={2.6} y={0.03} color="#16a34a" />
+          <RoundedBox
+            args={[2.7, 0.16, 2.7]}
+            radius={0.08}
+            smoothness={3}
+            position={[0, 0.08, 0]}
+            receiveShadow
+            userData={{ noShadow: true }}
+          >
+            <meshStandardMaterial color={selected || hover ? "#dcfce7" : "#fbfaf7"} roughness={0.95} />
+          </RoundedBox>
+          {(selected || hover) && <SquareLine w={2.9} d={2.9} y={0.03} color="#16a34a" />}
         </group>
       )}
       <Pop active={fresh}>
@@ -215,17 +246,17 @@ function Item({
             {body}
           </Float>
         ) : (
-          body
+          <group position={[0, 0.16, 0]}>{body}</group>
         )}
       </Pop>
       {(!compact || selected || hover) && (
         <Html
-          position={[0, sky ? -1.1 : 0, sky ? 0.9 : 1.35]}
+          position={[0, sky ? -1.1 : 0.1, sky ? 0.9 : 1.5]}
           center
           zIndexRange={[10, 0]}
           style={{ pointerEvents: "none" }}
         >
-          <div className={`transition-transform ${selected || hover ? "scale-110" : ""}`}>
+          <div className={`transition-transform duration-200 ${selected || hover ? "scale-105" : ""}`}>
             <Pill icon={icon} text={o.title} dark={selected} compact={compact} />
           </div>
         </Html>
@@ -235,15 +266,32 @@ function Item({
 }
 
 function Arrow({ from, to, dashed, color = INK }: { from: Vector3; to: Vector3; dashed?: boolean; color?: string }) {
+  // Yumshoq egri strelka: o'rtasi biroz ko'tarilgan
   const dir = to.clone().sub(from).normalize();
   const a = from.clone().add(dir.clone().multiplyScalar(1.3));
   const b = to.clone().sub(dir.clone().multiplyScalar(1.5));
-  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir);
+  const mid = a
+    .clone()
+    .add(b)
+    .multiplyScalar(0.5)
+    .add(new Vector3(0, a.distanceTo(b) * 0.18, 0));
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(mid).normalize());
   return (
     <group>
-      <Line points={[a, b]} color={color} lineWidth={1.8} dashed={dashed} dashSize={0.3} gapSize={0.2} />
+      <QuadraticBezierLine
+        start={a}
+        end={b}
+        mid={mid}
+        color={color}
+        lineWidth={1.6}
+        dashed={dashed}
+        dashSize={0.3}
+        gapSize={0.22}
+        transparent
+        opacity={0.9}
+      />
       <mesh position={b} quaternion={q}>
-        <coneGeometry args={[0.14, 0.38, 10]} />
+        <coneGeometry args={[0.13, 0.36, 12]} />
         <meshBasicMaterial color={color} />
       </mesh>
     </group>
@@ -281,7 +329,11 @@ function ShadowCasters({ deps }: { deps: unknown }) {
     const id = setTimeout(
       () =>
         scene.traverse((o) => {
-          if (o instanceof Mesh && !(o.material instanceof ShaderMaterial) && !o.userData.noShadow) o.castShadow = true;
+          if (!(o instanceof Mesh) || o.material instanceof ShaderMaterial || o.userData.noShadow) return;
+          // Bulutdagi narsalar yerga soya tashlamaydi: soya faqat yerdagilardan
+          let p = o.parent;
+          while (p && !p.userData.sky) p = p.parent;
+          o.castShadow = !p;
         }),
       300,
     );
@@ -344,16 +396,18 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
   return (
     <Canvas
       shadows
+      gl={{ alpha: true, antialias: true }}
       dpr={[1, 2]}
       camera={{ position: [26, 22, 26], fov: FOV, near: 0.5, far: 600 }}
       onPointerMissed={() => onSelect(null)}
     >
       <SizeWatch onSize={setSize} />
-      <color attach="background" args={["#f5f2ea"]} />
-      <hemisphereLight args={["#ffffff", "#e7e2d6", 1.25]} />
+      <hemisphereLight args={["#ffffff", "#e9e3d5", 1.05]} />
+      <ambientLight intensity={0.25} />
       <directionalLight
         position={[14, 30, 10]}
-        intensity={1.2}
+        intensity={1.45}
+        color="#fff4e2"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -365,7 +419,7 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow userData={{ noShadow: true }}>
         <planeGeometry args={[200, 200]} />
-        <shadowMaterial transparent opacity={0.14} />
+        <shadowMaterial transparent opacity={0.1} />
       </mesh>
       <ShadowCasters deps={items} />
       <Grid
@@ -373,11 +427,11 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
         args={[200, 200]}
         cellSize={1}
         cellThickness={0.6}
-        cellColor="#e2ddd1"
+        cellColor="#e9e4d9"
         sectionSize={CELL_SECTION}
         sectionThickness={0.9}
-        sectionColor="#d6cfbf"
-        fadeDistance={140}
+        sectionColor="#ddd6c7"
+        fadeDistance={95}
         fadeStrength={1.2}
         infiniteGrid
       />
