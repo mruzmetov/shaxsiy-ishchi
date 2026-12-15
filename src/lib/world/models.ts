@@ -3,6 +3,8 @@
  * mos maket tanlanadi: "iPhone 18 Pro Max olaman" → telefon maketi.
  * LLM tool'da shu ro'yxatdan tanlaydi; demo rejimda va eski yozuvlarda pickModel ishlaydi.
  */
+import { normUz } from "../ai/uz";
+
 export const MODEL_KEYS = [
   "telefon",
   "noutbuk",
@@ -50,14 +52,14 @@ export const isModelKey3D = (v: unknown): v is ModelKey3D =>
 
 // Tartib muhim: aniqroq so'zlar oldin (masalan "uylanish" → uzuk, "uy" emas)
 const RULES: [ModelKey3D, RegExp][] = [
-  ["soat", /apple watch|\bsoat|rolex|smart ?watch/],
-  ["telefon", /iphone|telefon|smartfon|samsung|galaxy|pixel|xiaomi|redmi/],
-  ["noutbuk", /noutbuk|laptop|macbook|kompyuter|kompyuter|\bpc\b|imac/],
-  ["uzuk", /uylan|turmush|nikoh|to'y|kelin|oila qur/],
-  ["mashina", /mashina|avtomobil|tesla|bmw|mercedes|malibu|gentra|cobalt|chevrolet|byd|toyota|lexus|kia|hyundai|\bavto\b/],
-  ["samolyot", /sayohat|samolyot|chet el|xorij|yaponiya|dubay|turkiya|amerika|yevropa|evropa|koreya|xitoy|london|parij|makka|umra|haj|ga borish|ga boraman|ga uchish/],
+  ["soat", /apple watch|\bsoat|rolex|smart ?watch|casio/],
+  ["telefon", /iphone|ayfon|ayfon|telefon|smartfon|samsung|galaxy|pixel|xiaomi|redmi|honor|\bvivo\b|realme/],
+  ["noutbuk", /noutbuk|laptop|macbook|kompyuter|\bpc\b|imac|ipad|planshet/],
+  ["uzuk", /uylan|turmush|nikoh|to'y|kelin|oila qur|sovchi/],
+  ["mashina", /mashina|moshina|avtomobil|tesla|bmw|mercedes|\bmers\b|malibu|gentra|cobalt|nexia|spark|damas|tracker|onix|captiva|chevrolet|byd|toyota|lexus|kia|hyundai|porsche|\bavto\b/],
+  ["samolyot", /sayohat|samolyot|chet el|xorij|yaponiya|dubay|turkiya|istanbul|amerika|aqsh|yevropa|evropa|koreya|xitoy|london|parij|makka|madina|umra|haj|viza|dunyo bo'ylab|ga borish|ga boraman|ga uchish|ga bordim/],
   ["uy", /(^|[^\p{L}])(uy|kvartira|hovli|villa|dacha|uy-joy)(im|imiz|ingiz)?(ni|ga|da|dagi|ning)?([^\p{L}]|$)/u],
-  ["diplom", /universitet|magistr|diplom|bakalavr|doktorantura|phd|grant|o'qishga kir|stipendiya|ielts|sat\b/],
+  ["diplom", /universitet|institut|oliygoh|magistr|diplom|bakalavr|doktorantura|phd|grant|o'qishga kir|stipendiya|ielts|toefl|cefr|\bsat\b|xorijda o'qish/],
   ["kitob", /kitob|o'qib chiq|mutolaa|yozuvchi/],
   ["sport", /sport|vazn|ozish|fitnes|\bzal\b|marafon|futbol|boks|yugur|kilogramm|kg\b/],
   ["gitara", /gitara|musiqa|pianino|qo'shiq|dutor|rubob/],
@@ -68,7 +70,7 @@ const RULES: [ModelKey3D, RegExp][] = [
   ["yurak", /oila|farzand|ota-ona|onam|otam|sog'liq|baxt|sevgi/],
 ];
 
-const norm = (s: string) => s.toLowerCase().replace(/[ʻʼ’‘`´]/g, "'");
+const norm = normUz;
 
 export function pickModel(text: string): ModelKey3D | undefined {
   const t = norm(text);

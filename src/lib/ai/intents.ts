@@ -40,6 +40,7 @@ export const intentSchemas = {
     description: z.string().trim().max(500).optional(),
     horizon: z.enum(["qisqa", "orta", "uzoq"]).default("orta").describe("qisqa: <1 yil, orta: 1-3 yil, uzoq: 3+ yil"),
     targetDate: isoDate.optional(),
+    done: z.boolean().optional().describe("Maqsadga erishilgan bo'lsa true (o'tgan zamon: 'erishdim', 'bitirdim')"),
     visual,
   }),
   konikma: z.object({
@@ -63,6 +64,10 @@ export const intentSchemas = {
     title: z.string().trim().min(1).max(120),
     description: z.string().trim().max(500).optional(),
     category: z.string().trim().max(60).optional(),
+    achieved: z
+      .boolean()
+      .optional()
+      .describe("Orzu amalga oshgan bo'lsa true ('iPhone oldim', 'orzuim amalga oshdi'). Shunda u yerda, erishilganlar zonasida turadi"),
     visual,
   }),
 } as const;
@@ -75,9 +80,11 @@ export type Intent = {
 export const intentDescriptions: Record<IntentType, string> = {
   omonat: "Bankka omonat (depozit) qo'yilganini yozadi. Olamda bank binosi quriladi.",
   tranzaksiya: "Daromad yoki xarajatni yozadi. Olamda bozor (xarajat) yoki ishxona (daromad) quriladi.",
-  maqsad: "Kelajakdagi maqsadni yozadi (masalan 'iPhone olaman'). Olamda maqsad cho'qqisida maketi paydo bo'ladi.",
+  maqsad:
+    "Aniq reja yoki muddati bor maqsadni yozadi ('3 yilda uy quraman', 'IELTS 7.5 olishim kerak', 'Maqsadim: ...'). Bulutlarda maketi paydo bo'ladi.",
   konikma: "Ko'nikmani (bilim, malaka) yozadi. Olamda akademiya quriladi.",
   goya: "G'oya yoki fikrni yozadi. Olamda chiroq paydo bo'ladi.",
   loyiha: "Loyiha yoki ishni yozadi (o'tmishdagi yoki hozirgi). Olamda ustaxona quriladi.",
-  orzu: "Orzuni yozadi. Olamda bulutlar orasidagi orzular orolida maketi paydo bo'ladi. Bir nechta orzu aytilsa, har biri alohida.",
+  orzu:
+    "Orzuni yozadi: istak, muddatsiz kelajak ('iPhone 18 olaman', 'qani endi Teslam bo'lsa edi', 'bir kun Yaponiyaga boraman', '...ni xohlayman'). Bulut ichida maketi paydo bo'ladi. Bir nechta orzu aytilsa, har biri alohida. Erishilgan bo'lsa achieved=true.",
 };
