@@ -13,6 +13,7 @@ import { fieldLayout, type FieldItem, type FieldZone } from "@/lib/world/field-l
 import { MODEL_ICON } from "@/lib/world/models";
 import type { WorldObject } from "@/lib/world/types";
 import { BuildIn, HoverLift, Sway } from "./build-anim";
+import { CloudBank } from "./cloud-bank";
 import { Building } from "./buildings";
 import { Maket } from "./models3d";
 import { KIND_ICON } from "./tree";
@@ -53,22 +54,6 @@ function Inked({ children }: { children: React.ReactNode }) {
     });
     return () => added.forEach((i) => i.removeFromParent());
   }, []);
-  return <group ref={ref}>{children}</group>;
-}
-
-const easeOutBack = (t: number) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
-
-function Pop({ active, children }: { active: boolean; children: React.ReactNode }) {
-  const ref = useRef<Group>(null);
-  const t = useRef(active ? 0 : 1);
-  useEffect(() => {
-    if (active) t.current = 0;
-  }, [active]);
-  useFrame((_, dt) => {
-    if (!ref.current) return;
-    if (t.current < 1) t.current = Math.min(1, t.current + dt / 0.9);
-    ref.current.scale.setScalar(t.current >= 1 ? 1 : Math.max(0.001, easeOutBack(t.current)));
-  });
   return <group ref={ref}>{children}</group>;
 }
 
@@ -161,80 +146,6 @@ function Zone({ z, compact }: { z: FieldZone; compact: boolean }) {
   );
 }
 
-function CloudBase() {
-  // Bulut tagi: zich, momiq, kontursiz va soyasiz (yerga dog' tushirmasin). Maket shu tagga botib turadi.
-  const puffs: [number, number, number, number][] = [
-    [0, 0.05, 0, 1.0],
-    [0.95, -0.1, 0.2, 0.72],
-    [-0.95, -0.08, -0.1, 0.74],
-    [0.3, -0.06, -0.95, 0.66],
-    [-0.35, -0.1, 0.95, 0.64],
-    [0.8, -0.18, -0.68, 0.55],
-    [-0.8, -0.18, 0.68, 0.55],
-  ];
-  return (
-    <group position={[0, -0.3, 0]} scale={[1.35, 0.6, 1.35]}>
-      {puffs.map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} userData={{ noShadow: true }}>
-          <sphereGeometry args={[r, 24, 16]} />
-          <meshLambertMaterial color="#ffffff" emissive="#f5f7ff" emissiveIntensity={0.8} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-/**
- * Bulut "pardasi": maket atrofidagi yarim shaffof bo'laklar. Maket bulut ichida turgandek ko'rinadi,
- * lekin shaffoflik tufayli tanib olinadi. Bo'laklar sekin aylanib, nafas olgandek kattalashadi.
- */
-const VEIL: [number, number, number, number][] = Array.from({ length: 11 }, (_, i) => {
-  const a = (i / 11) * Math.PI * 2;
-  const r = 1.15 + (i % 3) * 0.12;
-  return [Math.cos(a) * r, 0.2 + ((i * 37) % 5) * 0.12, Math.sin(a) * r, 0.62 + ((i * 53) % 4) * 0.08];
-});
-const WISPS: [number, number, number, number][] = [
-  [0.45, 1.25, 0.2, 0.42],
-  [-0.4, 1.35, -0.25, 0.36],
-  [0.05, 1.5, 0.55, 0.3],
-];
-
-/** Yumshoq chetli bulut bo'lagi: markazi zich, chetiga qarab eriydi (qattiq shar chizig'i ko'rinmaydi) */
-function softPuff(opacity: number) {
-  return new ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { o: { value: opacity } },
-    vertexShader: `varying vec3 vN; varying vec3 vV;
-      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform float o; varying vec3 vN; varying vec3 vV;
-      void main(){ float f = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0); float a = o * smoothstep(0.0, 0.75, f);
-        vec3 c = mix(vec3(0.93, 0.94, 1.0), vec3(1.0), f); gl_FragColor = vec4(c, a); }`,
-  });
-}
-const veilMaterial = softPuff(0.6);
-const wispMaterial = softPuff(0.5);
-
-function CloudVeil() {
-  const ref = useRef<Group>(null);
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-    const t = clock.elapsedTime;
-    ref.current.rotation.y = t * 0.12;
-    ref.current.children.forEach((c, i) => c.scale.setScalar(1 + Math.sin(t * 0.9 + i * 1.7) * 0.06));
-  });
-  return (
-    <group ref={ref}>
-      {[...VEIL, ...WISPS].map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} userData={{ noShadow: true }} raycast={() => null}>
-          <sphereGeometry args={[r, 20, 14]} />
-          <primitive object={i < VEIL.length ? veilMaterial : wispMaterial} attach="material" />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function Item({
   o,
   selected,
@@ -294,17 +205,9 @@ function Item({
       <HoverLift on={hover || selected}>
         {sky ? (
           <Float speed={1.4} rotationIntensity={0} floatIntensity={0.5} floatingRange={[-0.15, 0.15]}>
-            <Pop active={fresh}>
-              <Inked>
-                <CloudBase />
-              </Inked>
-            </Pop>
             <BuildIn active={fresh} mode="bulut">
               <Sway seed={o.key.length}>{body}</Sway>
             </BuildIn>
-            <Pop active={fresh}>
-              <CloudVeil />
-            </Pop>
           </Float>
         ) : (
           <group position={[0, 0.16, 0]}>
@@ -411,6 +314,8 @@ const FOV = 32;
 
 export default function FieldCanvas({ objects, selected, onSelect, fresh, showLinks }: FieldProps) {
   const { items, zones, skyY, skyRows, hasSky } = useMemo(() => fieldLayout(objects), [objects]);
+  // Kelajak narsalari bitta katta bulut o'rtasida turadi
+  const skyPos = useMemo(() => items.filter((i) => i.layer === "bulut").map((i) => i.pos), [items]);
   const byKey = useMemo(() => new Map(items.map((i) => [i.key, i])), [items]);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const compact = size.w < 640;
@@ -505,7 +410,7 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
       ))}
       {hasSky && !compact && (
         <Html
-          position={[0, skyY + 1.2 + skyRows * 3.2, 0]}
+          position={[0, skyY + 3 + skyRows * 1.0, 0]}
           center
           zIndexRange={[4, 0]}
           style={{ pointerEvents: "none" }}
@@ -513,6 +418,7 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
           <Pill icon="☁️" text="KELAJAK · ORZULAR" tone="#7c3aed" compact={compact} />
         </Html>
       )}
+      {hasSky && <CloudBank items={skyPos} base={skyY - 1.8} top={skyY + (skyRows - 1) * 1.0 + 2.6} />}
       {items.map((o) => (
         <Item
           key={o.key}
