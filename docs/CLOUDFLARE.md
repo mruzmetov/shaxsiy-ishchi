@@ -4,7 +4,7 @@ Ilova [OpenNext](https://opennext.js.org/cloudflare) adapteri orqali Cloudflare 
 
 ## 1. D1 bazasini yaratish (bir marta)
 
-Cloudflare paneli: **Storage & Databases → D1 SQL Database → Create**, nomi `shaxsiy-panel-db`.
+Cloudflare paneli: **Storage & Databases → D1 SQL Database → Create**, nomi `shaxsiy-ishchi`.
 Yaratilgan bazaning **Database ID** sini `wrangler.jsonc` dagi `database_id` ga yozing (bu maxfiy emas).
 
 ## 2. Workers Builds (GitHub orqali avtomatik)

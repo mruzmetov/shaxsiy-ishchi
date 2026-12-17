@@ -11,8 +11,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "shaxsiy-panel-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_name": "shaxsiy-ishchi",
+      "database_id": "fc8ea84d-d00d-4621-a7ee-e13a33b79eac",
       "migrations_dir": "drizzle"
     }
   ],
