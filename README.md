@@ -18,11 +18,11 @@ bo'lmasa "Demo" rejim oddiy qoidalar bilan ishlaydi. Arxitektura: [docs/ARXITEKT
 
 - **Next.js 16** (App Router, Server Actions) + TypeScript + Tailwind CSS 4
 - **three.js + React Three Fiber** (3D olam), **Vercel AI SDK** (Claude, ChatGPT, Gemini; ovoz → matn)
-- **PostgreSQL** + **Drizzle ORM** (migratsiyalar `drizzle/` papkasida)
-- **O'z autentifikatsiya tizimi**: Argon2id parol xeshi, bazada saqlanadigan sessiyalar
+- **Cloudflare D1** (SQLite) + **Drizzle ORM** (migratsiyalar `drizzle/` papkasida)
+- **O'z autentifikatsiya tizimi**: PBKDF2-SHA256 parol xeshi (Web Crypto), bazada saqlanadigan sessiyalar
   (cookie'da tasodifiy token, bazada faqat uning SHA-256 xeshi)
 - **Shifrlash**: kundalik matni AES-256-GCM bilan, har bir foydalanuvchi uchun alohida kalit (HKDF)
-- Docker / docker compose bilan istalgan VPS'ga joylash mumkin
+- **Cloudflare Workers** ga OpenNext orqali joylanadi: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)
 
 ## Ishga tushirish (lokal)
 
@@ -30,20 +30,13 @@ bo'lmasa "Demo" rejim oddiy qoidalar bilan ishlaydi. Arxitektura: [docs/ARXITEKT
 npm install
 cp .env.example .env.local
 # .env.local ichida ENCRYPTION_KEY ni to'ldiring:  openssl rand -base64 32
-docker compose up -d db        # yoki o'zingizning PostgreSQL
-npm run db:migrate
+npm run db:migrate             # lokal D1 (.wrangler/state) ga jadvallarni yaratadi
 npm run dev                    # http://localhost:3000
 ```
 
-## Production (Docker)
+## Production (Cloudflare)
 
-```bash
-export ENCRYPTION_KEY=$(openssl rand -base64 32)   # xavfsiz joyda saqlang!
-export POSTGRES_PASSWORD=$(openssl rand -hex 16)
-docker compose --profile app up -d --build
-```
-
-Konteyner ishga tushganda migratsiyalar avtomatik qo'llanadi.
+Qadamlar: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## Buyruqlar
 
@@ -54,7 +47,9 @@ Konteyner ishga tushganda migratsiyalar avtomatik qo'llanadi.
 | `npm run lint` / `npm run typecheck` | Tekshiruvlar |
 | `npm test` | Unit testlar (vitest) |
 | `npm run db:generate` | Sxema o'zgargach yangi migratsiya yaratish |
-| `npm run db:migrate` | Migratsiyalarni qo'llash |
+| `npm run db:migrate` | Migratsiyalarni lokal D1 ga qo'llash |
+| `npm run db:migrate:remote` | Migratsiyalarni Cloudflare'dagi D1 ga qo'llash |
+| `npm run deploy` | Cloudflare'ga yig'ish va yuklash |
 
 ## Tuzilma
 
@@ -85,5 +80,4 @@ src/
 - Kirish urinishlarini cheklash (rate limit), email tasdiqlash, parolni tiklash
 - Yozuvlarni tahrirlash, qidiruv, teglar
 - Yangi modullar: uy qurilishi rejasi (bosqichlar va smeta), o'tmish xronologiyasi, ko'nikmalar
-- PostgreSQL Row-Level Security qo'shimcha himoya qatlami sifatida
 - Ma'lumotlarni eksport qilish va hisobni o'chirish

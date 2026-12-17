@@ -1,47 +1,22 @@
 import "server-only";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { drizzle } from "drizzle-orm/d1";
 import * as schema from "./schema";
 
 type Db = ReturnType<typeof make>;
 
-// postgres-js ulanishni birinchi so'rovda ochadi, shuning uchun build vaqtida
-// DATABASE_URL bo'lmasa ham xato bermaydi.
-function make(perRequest: boolean) {
-  const url = process.env.DATABASE_URL ?? "";
-  const client = perRequest
-    ? // Cloudflare Workers ulanishni so'rovlar orasida bo'lishishga ruxsat bermaydi
-      postgres(url, { max: 1, fetch_types: false, prepare: false })
-    : postgres(url, { max: 10 });
-  return drizzle(client, { schema });
-}
+const make = (d1: CloudflareEnv["DB"]) => drizzle(d1, { schema });
 
-const onWorkers =
-  typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
-
-// Node (lokal, Docker): bitta umumiy pool.
-// Workers: har bir so'rov uchun alohida ulanish, so'rov konteksti bo'yicha keshlanadi.
-const globalForDb = globalThis as unknown as { db?: Db };
-const perRequest = new WeakMap<object, Db>();
+// Baza: Cloudflare D1 (wrangler.jsonc dagi "DB" binding'i).
+// `next dev` da OpenNext lokal D1 nusxasini beradi (.wrangler/state), production'da haqiqiy D1.
+// D1 binding'i so'rovga bog'liq emas, shuning uchun bitta drizzle obyekti qayta ishlatiladi.
+const cache = new WeakMap<CloudflareEnv["DB"], Db>();
 
 function current(): Db {
-  if (!onWorkers) {
-    globalForDb.db ??= make(false);
-    return globalForDb.db;
-  }
-  const key = requestKey();
-  if (!key) return make(true);
-  let d = perRequest.get(key);
-  if (!d) perRequest.set(key, (d = make(true)));
+  const d1 = getCloudflareContext().env.DB;
+  let d = cache.get(d1);
+  if (!d) cache.set(d1, (d = make(d1)));
   return d;
-}
-
-function requestKey(): object | undefined {
-  // OpenNext har bir so'rov uchun kontekstni shu symbol ostida saqlaydi
-  const ctx = (globalThis as Record<symbol, { ctx?: object } | undefined>)[
-    Symbol.for("__cloudflare-context__")
-  ];
-  return ctx?.ctx;
 }
 
 export const db = new Proxy({} as Db, {

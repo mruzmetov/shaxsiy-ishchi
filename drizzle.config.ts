@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
 
-// Next.js bilan bir xil .env fayllaridan o'qish
-for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
-
+// Faqat migratsiya fayllarini yaratish uchun (npm run db:generate).
+// Qo'llash: wrangler d1 migrations apply (package.json dagi db:migrate skriptlari).
 export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: { url: process.env.DATABASE_URL! },
+  dialect: "sqlite",
 });
