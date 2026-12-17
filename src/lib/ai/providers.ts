@@ -7,6 +7,7 @@ import { MODEL_LABELS, PREMIUM_MODELS, type ModelKey, type ModelOption } from ".
 const env = process.env;
 
 const hasKey: Record<ModelKey, () => boolean> = {
+  haiku: () => Boolean(env.ANTHROPIC_API_KEY),
   claude: () => Boolean(env.ANTHROPIC_API_KEY),
   opus: () => Boolean(env.ANTHROPIC_API_KEY),
   gpt: () => Boolean(env.OPENAI_API_KEY),
@@ -26,13 +27,20 @@ export function modelOptions(premium: boolean): ModelOption[] {
   }));
 }
 
-/** Kaliti bor birinchi haqiqiy model, bo'lmasa demo. */
+/**
+ * Boshlang'ich model: bepul tarifda tez va arzon Haiku, Premium'da Sonnet.
+ * Kaliti bo'lmasa, kaliti bor birinchi haqiqiy model, u ham bo'lmasa demo.
+ */
 export function defaultModel(premium: boolean): ModelKey {
+  const preferred: ModelKey = premium ? "claude" : "haiku";
+  if (isAvailable(preferred, premium)) return preferred;
   return modelOptions(premium).find((m) => m.available && m.key !== "demo")?.key ?? "demo";
 }
 
 export function languageModel(key: Exclude<ModelKey, "demo">) {
   switch (key) {
+    case "haiku":
+      return anthropic(env.CLAUDE_HAIKU_MODEL || "claude-haiku-5-5");
     case "claude":
       return anthropic(env.CLAUDE_MODEL || "claude-sonnet-5-5");
     case "opus":

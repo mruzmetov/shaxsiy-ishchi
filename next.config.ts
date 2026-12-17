@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // @node-rs/argon2 native modul, bundle qilinmasligi kerak
+  // Docker uchun standalone; Cloudflare uchun OpenNext o'zi moslaydi
   output: "standalone",
-  serverExternalPackages: ["@node-rs/argon2"],
   turbopack: {
     rules: {
       "*.css": {
@@ -15,3 +14,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
