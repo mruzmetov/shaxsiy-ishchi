@@ -5,10 +5,20 @@
  * kelajak (orzu, maqsad, g'oya) bulutlarda. Har bir narsa konturli maket, ostida nomli
  * yorliq; bog'lanishlar strelkalar bilan.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, Grid, Html, Line, OrbitControls, QuadraticBezierLine, RoundedBox } from "@react-three/drei";
-import { BackSide, Mesh, Quaternion, ShaderMaterial, Vector3, type Group } from "three";
+import {
+  Environment,
+  Float,
+  Grid,
+  Html,
+  Lightformer,
+  Line,
+  OrbitControls,
+  QuadraticBezierLine,
+  RoundedBox,
+} from "@react-three/drei";
+import { Mesh, Quaternion, ShaderMaterial, Vector3 } from "three";
 import { fieldLayout, type FieldItem, type FieldZone } from "@/lib/world/field-layout";
 import { MODEL_ICON } from "@/lib/world/models";
 import type { WorldObject } from "@/lib/world/types";
@@ -27,35 +37,6 @@ export type FieldProps = {
 };
 
 const INK = "#1f2329";
-
-/** Qora kontur ("inverted hull"): har bir mesh ortidan normal bo'ylab kengaytirilgan qora nusxa */
-const inkMaterial = new ShaderMaterial({
-  side: BackSide,
-  uniforms: { t: { value: 0.022 } },
-  vertexShader: `uniform float t; void main(){ vec3 p = position + normal * t; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-  fragmentShader: `void main(){ gl_FragColor = vec4(0.17, 0.19, 0.23, 1.0); }`,
-});
-
-function Inked({ children }: { children: React.ReactNode }) {
-  const ref = useRef<Group>(null);
-  useLayoutEffect(() => {
-    const meshes: Mesh[] = [];
-    ref.current?.traverse((o) => {
-      const m = o as Mesh;
-      const mat = m.material as { transparent?: boolean } | undefined;
-      if (m.isMesh && !m.userData.ink && !m.userData.noInk && !mat?.transparent) meshes.push(m);
-    });
-    const added = meshes.map((m) => {
-      const ink = new Mesh(m.geometry, inkMaterial);
-      ink.userData.ink = true;
-      ink.raycast = () => {};
-      m.add(ink);
-      return ink;
-    });
-    return () => added.forEach((i) => i.removeFromParent());
-  }, []);
-  return <group ref={ref}>{children}</group>;
-}
 
 /** compact — telefon: kichik ekranda yorliqlar ixcham, narsalar nomi faqat tanlanganda */
 function Pill({
@@ -163,11 +144,9 @@ function Item({
   const sky = o.layer === "bulut";
   const icon = o.model ? MODEL_ICON[o.model] : KIND_ICON[o.kind];
   const body = (
-    <Inked>
-      <group scale={sky ? 0.8 : 0.85}>
-        {o.model ? <Maket model={o.model} /> : <Building kind={o.kind} level={o.level} done={o.done} />}
-      </group>
-    </Inked>
+    <group scale={sky ? 0.8 : 0.85}>
+      {o.model ? <Maket model={o.model} /> : <Building kind={o.kind} level={o.level} done={o.done} />}
+    </group>
   );
   return (
     <group
@@ -372,8 +351,37 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
       onPointerMissed={() => onSelect(null)}
     >
       <SizeWatch onSize={setSize} />
-      <hemisphereLight args={["#ffffff", "#e9e3d5", 1.05]} />
-      <ambientLight intensity={0.25} />
+      <hemisphereLight args={["#ffffff", "#e9e3d5", 0.55]} />
+      {/* Studiya muhiti: metall va shisha unda aks etadi (tashqi HDR fayl yo'q, hammasi kodda) */}
+      <Environment resolution={256} frames={1}>
+        <color attach="background" args={["#e9e6df"]} />
+        <Lightformer form="rect" intensity={3} position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[20, 20, 1]} />
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          position={[-10, 4, 6]}
+          rotation-y={Math.PI / 2}
+          scale={[12, 4, 1]}
+          color="#fff3df"
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.2}
+          position={[10, 3, -4]}
+          rotation-y={-Math.PI / 2}
+          scale={[10, 3, 1]}
+          color="#dbe8ff"
+        />
+        <Lightformer form="ring" intensity={2} position={[6, 6, 10]} scale={4} color="#ffffff" />
+        <Lightformer
+          form="rect"
+          intensity={0.6}
+          position={[0, -2, 0]}
+          rotation-x={-Math.PI / 2}
+          scale={[20, 20, 1]}
+          color="#cfc6b6"
+        />
+      </Environment>
       <directionalLight
         position={[14, 30, 10]}
         intensity={1.45}
@@ -409,12 +417,7 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
         <Zone key={z.key} z={z} compact={compact} />
       ))}
       {hasSky && !compact && (
-        <Html
-          position={[0, skyY + 3 + skyRows * 1.0, 0]}
-          center
-          zIndexRange={[4, 0]}
-          style={{ pointerEvents: "none" }}
-        >
+        <Html position={[0, skyY + 3 + skyRows * 1.0, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
           <Pill icon="☁️" text="KELAJAK · ORZULAR" tone="#7c3aed" compact={compact} />
         </Html>
       )}

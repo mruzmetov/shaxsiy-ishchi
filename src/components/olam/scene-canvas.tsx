@@ -48,7 +48,15 @@ function Appear({ active, children, from = -1.5 }: { active: boolean; children: 
   return <group ref={ref}>{children}</group>;
 }
 
-function Cloud({ position, scale = 1, speed = 0.15 }: { position: [number, number, number]; scale?: number; speed?: number }) {
+function Cloud({
+  position,
+  scale = 1,
+  speed = 0.15,
+}: {
+  position: [number, number, number];
+  scale?: number;
+  speed?: number;
+}) {
   const ref = useRef<Group>(null);
   const puffs: [number, number, number, number][] = [
     [0, 0, 0, 1],
@@ -65,7 +73,14 @@ function Cloud({ position, scale = 1, speed = 0.15 }: { position: [number, numbe
       {puffs.map(([x, y, z, r], i) => (
         <mesh key={i} position={[x, y, z]}>
           <sphereGeometry args={[r, 16, 12]} />
-          <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={0.35} roughness={1} transparent opacity={0.95} />
+          <meshStandardMaterial
+            color="#ffffff"
+            emissive="#ffffff"
+            emissiveIntensity={0.35}
+            roughness={1}
+            transparent
+            opacity={0.95}
+          />
         </mesh>
       ))}
     </group>
@@ -129,7 +144,14 @@ function IslandBody({ island, fresh }: { island: Island; fresh: boolean }) {
       </Html>
       {dream && (
         <>
-          <Sparkles count={40} scale={[r * 2.4, 4, r * 2.4]} position={[0, 2, 0]} size={4} speed={0.3} color="#f0abfc" />
+          <Sparkles
+            count={40}
+            scale={[r * 2.4, 4, r * 2.4]}
+            position={[0, 2, 0]}
+            size={4}
+            speed={0.3}
+            color="#f0abfc"
+          />
           <Cloud position={[r + 4, 0.5, -2]} scale={1.3} />
           <Cloud position={[-r - 4, 1.5, 0]} scale={1.1} speed={0.12} />
           <Cloud position={[2, 3.5, -r - 4]} scale={1.6} speed={0.1} />
@@ -140,9 +162,27 @@ function IslandBody({ island, fresh }: { island: Island; fresh: boolean }) {
   );
 }
 
-function Item({ o, selected, fresh, onSelect, dream }: { o: SceneItem; selected: boolean; fresh: boolean; onSelect: (k: string) => void; dream: boolean }) {
+function Item({
+  o,
+  selected,
+  fresh,
+  onSelect,
+  dream,
+}: {
+  o: SceneItem;
+  selected: boolean;
+  fresh: boolean;
+  onSelect: (k: string) => void;
+  dream: boolean;
+}) {
   const [hover, setHover] = useState(false);
-  const body = o.model ? <Maket model={o.model} /> : <group scale={0.8}><Building kind={o.kind} level={o.level} done={o.done} /></group>;
+  const body = o.model ? (
+    <Maket model={o.model} />
+  ) : (
+    <group scale={0.8}>
+      <Building kind={o.kind} level={o.level} done={o.done} />
+    </group>
+  );
   return (
     <group
       position={o.pos}
@@ -227,12 +267,20 @@ function CameraRig({ target, dist }: { target: [number, number, number]; dist: n
   return null;
 }
 
-export default function SceneCanvas({ objects, selected, onSelect, fresh, showLinks, opened, focusZone, freshZones }: SceneProps) {
+export default function SceneCanvas({
+  objects,
+  selected,
+  onSelect,
+  fresh,
+  showLinks,
+  opened,
+  focusZone,
+  freshZones,
+}: SceneProps) {
   const islands = useMemo(() => sceneLayout(objects, opened), [objects, opened]);
   const items = useMemo(() => islands.flatMap((i) => i.items), [islands]);
   const byKey = useMemo(() => new Map(items.map((p) => [p.key, p])), [items]);
   const sel = selected ? byKey.get(selected) : undefined;
-
 
   const view = useMemo<{ target: [number, number, number]; dist: number }>(() => {
     if (sel) return { target: [sel.pos[0], sel.pos[1] + 0.8, sel.pos[2]], dist: 11 };
@@ -241,7 +289,9 @@ export default function SceneCanvas({ objects, selected, onSelect, fresh, showLi
     if (!islands.length) return { target: [0, 2, 0], dist: 26 };
     const c = islands.reduce((a, i) => [a[0] + i.center[0], a[1] + i.center[1], a[2] + i.center[2]], [0, 0, 0]);
     const n = islands.length;
-    const spread = Math.max(...islands.map((i) => Math.hypot(i.center[0] - c[0] / n, i.center[2] - c[2] / n) + i.radius));
+    const spread = Math.max(
+      ...islands.map((i) => Math.hypot(i.center[0] - c[0] / n, i.center[2] - c[2] / n) + i.radius),
+    );
     return { target: [c[0] / n, c[1] / n, c[2] / n], dist: Math.max(18, spread * 2.9) };
   }, [sel, focusZone, islands]);
 
@@ -255,7 +305,12 @@ export default function SceneCanvas({ objects, selected, onSelect, fresh, showLi
     : [];
 
   return (
-    <Canvas shadows dpr={[1, 2]} camera={{ position: [14, 14, 26], fov: 45, near: 0.1, far: 500 }} onPointerMissed={() => onSelect(null)}>
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      camera={{ position: [14, 14, 26], fov: 45, near: 0.1, far: 500 }}
+      onPointerMissed={() => onSelect(null)}
+    >
       <SkyDome />
       <fog attach="fog" args={["#f3e6f5", 45, 120]} />
       <Stars radius={90} depth={30} count={1500} factor={3} saturation={0} fade speed={0.5} />

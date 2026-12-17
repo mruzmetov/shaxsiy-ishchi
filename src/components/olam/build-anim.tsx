@@ -108,7 +108,7 @@ export function BuildIn({ active, mode, children }: { active: boolean; mode: Mod
           const r = FOOT * 0.55 + local * 0.9;
           mesh.position.set(Math.cos(a) * r, 0.15 + local * 0.5, Math.sin(a) * r);
           mesh.scale.setScalar(0.15 + local * 0.35);
-          ((mesh.material as Material & { opacity: number }).opacity = 0.55 * (1 - local));
+          (mesh.material as Material & { opacity: number }).opacity = 0.55 * (1 - local);
         });
       }
       const settle = seg(k, 0.8, 1);

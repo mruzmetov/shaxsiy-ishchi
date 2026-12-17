@@ -169,7 +169,9 @@ export function ChatBox({
           <div className="flex-1" />
           <label className="relative flex items-center gap-1 rounded-full px-2 py-1 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
             <span>{current?.label ?? "Model"}</span>
-            <span aria-hidden className="text-xs">▾</span>
+            <span aria-hidden className="text-xs">
+              ▾
+            </span>
             <select
               value={model}
               onChange={(e) => setModel(e.target.value as ModelKey)}
@@ -204,7 +206,11 @@ export function ChatBox({
             aria-label="Yuborish"
             className="grid size-8 place-items-center rounded-full bg-zinc-900 text-white transition hover:bg-zinc-700 disabled:bg-zinc-300 dark:bg-white dark:text-zinc-900 dark:disabled:bg-zinc-700"
           >
-            {pending ? <span className="size-3 animate-spin rounded-full border-2 border-white border-t-transparent" /> : "↑"}
+            {pending ? (
+              <span className="size-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            ) : (
+              "↑"
+            )}
           </button>
         </div>
       </div>

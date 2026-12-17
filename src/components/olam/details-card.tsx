@@ -30,7 +30,12 @@ export function DetailsCard({
           <p className="text-xs uppercase tracking-wide text-zinc-500">{KIND_LABEL[object.kind]}</p>
           <h2 className="truncate text-lg font-semibold">{object.title}</h2>
         </div>
-        <button type="button" onClick={onClose} aria-label="Yopish" className="rounded-full px-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Yopish"
+          className="rounded-full px-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+        >
           ✕
         </button>
       </div>
