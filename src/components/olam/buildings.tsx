@@ -8,10 +8,21 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
 import type { BuildingKind } from "@/lib/world/types";
+import { PRO_BUILDINGS } from "./pro-buildings";
 
 type P = { level: number; done?: boolean };
 
-function Box({ s, p = [0, 0, 0], c, r }: { s: [number, number, number]; p?: [number, number, number]; c: string; r?: [number, number, number] }) {
+function Box({
+  s,
+  p = [0, 0, 0],
+  c,
+  r,
+}: {
+  s: [number, number, number];
+  p?: [number, number, number];
+  c: string;
+  r?: [number, number, number];
+}) {
   return (
     <mesh position={[p[0], p[1] + s[1] / 2, p[2]]} rotation={r} castShadow receiveShadow>
       <boxGeometry args={s} />
@@ -20,11 +31,32 @@ function Box({ s, p = [0, 0, 0], c, r }: { s: [number, number, number]; p?: [num
   );
 }
 
-function Cyl({ rt, rb, h, p = [0, 0, 0], c, seg = 12, emissive }: { rt: number; rb: number; h: number; p?: [number, number, number]; c: string; seg?: number; emissive?: string }) {
+function Cyl({
+  rt,
+  rb,
+  h,
+  p = [0, 0, 0],
+  c,
+  seg = 12,
+  emissive,
+}: {
+  rt: number;
+  rb: number;
+  h: number;
+  p?: [number, number, number];
+  c: string;
+  seg?: number;
+  emissive?: string;
+}) {
   return (
     <mesh position={[p[0], p[1] + h / 2, p[2]]} castShadow receiveShadow>
       <cylinderGeometry args={[rt, rb, h, seg]} />
-      <meshStandardMaterial color={c} flatShading emissive={emissive ?? "#000"} emissiveIntensity={emissive ? 0.8 : 0} />
+      <meshStandardMaterial
+        color={c}
+        flatShading
+        emissive={emissive ?? "#000"}
+        emissiveIntensity={emissive ? 0.8 : 0}
+      />
     </mesh>
   );
 }
@@ -59,7 +91,13 @@ function Bank({ level }: P) {
       <Spin y={0.35 + h + 0.95}>
         <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.28, 0.28, 0.08, 20]} />
-          <meshStandardMaterial color="#f2c230" metalness={0.6} roughness={0.3} emissive="#7a5a00" emissiveIntensity={0.3} />
+          <meshStandardMaterial
+            color="#f2c230"
+            metalness={0.6}
+            roughness={0.3}
+            emissive="#7a5a00"
+            emissiveIntensity={0.3}
+          />
         </mesh>
       </Spin>
     </group>
@@ -121,7 +159,9 @@ function Tower({ level, done }: P) {
   const y = 0.15 + segs * h;
   const parts = Array.from({ length: segs }, (_, i) => {
     const r = 0.7 - i * (0.35 / segs);
-    return <Cyl key={i} rt={r - 0.04} rb={r} h={h} p={[0, 0.15 + i * h, 0]} c={i % 2 ? "#9d8fd6" : "#b5a9e6"} seg={8} />;
+    return (
+      <Cyl key={i} rt={r - 0.04} rb={r} h={h} p={[0, 0.15 + i * h, 0]} c={i % 2 ? "#9d8fd6" : "#b5a9e6"} seg={8} />
+    );
   });
   return (
     <group>
@@ -238,6 +278,11 @@ function Workshop({ done }: P) {
 
 export function Building({ kind, level, done }: { kind: BuildingKind; level: number; done?: boolean }) {
   const p = { level: Math.max(1, Math.min(5, level)), done };
+  // Zamonaviy realistik variant bo'lsa, o'shani chizamiz
+  const Pro = (
+    PRO_BUILDINGS as Partial<Record<BuildingKind, (p: { level: number; done?: boolean }) => React.JSX.Element>>
+  )[kind];
+  if (Pro) return <Pro {...p} />;
   switch (kind) {
     case "bank":
       return <Bank {...p} />;

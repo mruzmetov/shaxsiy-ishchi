@@ -49,7 +49,17 @@ function Rise({ fresh, children }: { fresh: boolean; children: React.ReactNode }
   );
 }
 
-function Lot({ o, selected, fresh, onSelect }: { o: Placed; selected: boolean; fresh: boolean; onSelect: (k: string) => void }) {
+function Lot({
+  o,
+  selected,
+  fresh,
+  onSelect,
+}: {
+  o: Placed;
+  selected: boolean;
+  fresh: boolean;
+  onSelect: (k: string) => void;
+}) {
   const [hover, setHover] = useState(false);
   return (
     <group
@@ -84,8 +94,8 @@ function Lot({ o, selected, fresh, onSelect }: { o: Placed; selected: boolean; f
             selected || hover || fresh ? "opacity-100" : "opacity-0"
           }`}
         >
-            {o.title}
-            {o.subtitle && <span className="ml-1 text-zinc-300">· {o.subtitle}</span>}
+          {o.title}
+          {o.subtitle && <span className="ml-1 text-zinc-300">· {o.subtitle}</span>}
         </div>
       </Html>
     </group>
@@ -136,7 +146,11 @@ function Scenery({ rects, empty }: { rects: ReturnType<typeof layoutWorld>["rect
             <boxGeometry args={[r.w - 0.2, 0.12, r.d - 0.2]} />
             <meshStandardMaterial color={r.color} />
           </mesh>
-          <Html position={[r.x - r.w / 2 + 0.3, 0.1, r.z + r.d / 2 - 0.3]} zIndexRange={[5, 0]} style={{ pointerEvents: "none" }}>
+          <Html
+            position={[r.x - r.w / 2 + 0.3, 0.1, r.z + r.d / 2 - 0.3]}
+            zIndexRange={[5, 0]}
+            style={{ pointerEvents: "none" }}
+          >
             <span className="whitespace-nowrap rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zinc-600 shadow-sm">
               {r.label}
             </span>

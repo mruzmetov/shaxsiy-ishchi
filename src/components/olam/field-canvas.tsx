@@ -5,13 +5,25 @@
  * kelajak (orzu, maqsad, g'oya) bulutlarda. Har bir narsa konturli maket, ostida nomli
  * yorliq; bog'lanishlar strelkalar bilan.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, Grid, Html, Line, OrbitControls, QuadraticBezierLine, RoundedBox } from "@react-three/drei";
-import { BackSide, Mesh, Quaternion, ShaderMaterial, Vector3, type Group } from "three";
+import {
+  Environment,
+  Float,
+  Grid,
+  Html,
+  Lightformer,
+  Line,
+  OrbitControls,
+  QuadraticBezierLine,
+  RoundedBox,
+} from "@react-three/drei";
+import { Mesh, Quaternion, ShaderMaterial, Vector3 } from "three";
 import { fieldLayout, type FieldItem, type FieldZone } from "@/lib/world/field-layout";
 import { MODEL_ICON } from "@/lib/world/models";
 import type { WorldObject } from "@/lib/world/types";
+import { BuildIn, HoverLift, Sway } from "./build-anim";
+import { CloudBank } from "./cloud-bank";
 import { Building } from "./buildings";
 import { Maket } from "./models3d";
 import { KIND_ICON } from "./tree";
@@ -25,51 +37,6 @@ export type FieldProps = {
 };
 
 const INK = "#1f2329";
-
-/** Qora kontur ("inverted hull"): har bir mesh ortidan normal bo'ylab kengaytirilgan qora nusxa */
-const inkMaterial = new ShaderMaterial({
-  side: BackSide,
-  uniforms: { t: { value: 0.022 } },
-  vertexShader: `uniform float t; void main(){ vec3 p = position + normal * t; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
-  fragmentShader: `void main(){ gl_FragColor = vec4(0.17, 0.19, 0.23, 1.0); }`,
-});
-
-function Inked({ children }: { children: React.ReactNode }) {
-  const ref = useRef<Group>(null);
-  useLayoutEffect(() => {
-    const meshes: Mesh[] = [];
-    ref.current?.traverse((o) => {
-      const m = o as Mesh;
-      const mat = m.material as { transparent?: boolean } | undefined;
-      if (m.isMesh && !m.userData.ink && !m.userData.noInk && !mat?.transparent) meshes.push(m);
-    });
-    const added = meshes.map((m) => {
-      const ink = new Mesh(m.geometry, inkMaterial);
-      ink.userData.ink = true;
-      ink.raycast = () => {};
-      m.add(ink);
-      return ink;
-    });
-    return () => added.forEach((i) => i.removeFromParent());
-  }, []);
-  return <group ref={ref}>{children}</group>;
-}
-
-const easeOutBack = (t: number) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
-
-function Pop({ active, children }: { active: boolean; children: React.ReactNode }) {
-  const ref = useRef<Group>(null);
-  const t = useRef(active ? 0 : 1);
-  useEffect(() => {
-    if (active) t.current = 0;
-  }, [active]);
-  useFrame((_, dt) => {
-    if (!ref.current) return;
-    if (t.current < 1) t.current = Math.min(1, t.current + dt / 0.9);
-    ref.current.scale.setScalar(t.current >= 1 ? 1 : Math.max(0.001, easeOutBack(t.current)));
-  });
-  return <group ref={ref}>{children}</group>;
-}
 
 /** compact — telefon: kichik ekranda yorliqlar ixcham, narsalar nomi faqat tanlanganda */
 function Pill({
@@ -160,29 +127,6 @@ function Zone({ z, compact }: { z: FieldZone; compact: boolean }) {
   );
 }
 
-function CloudBase() {
-  // Momiq bulut: bir nechta shar, kontursiz va soyasiz (yerga dog' tushirmasin)
-  const puffs: [number, number, number, number][] = [
-    [0, 0.05, 0, 0.95],
-    [0.9, -0.12, 0.2, 0.68],
-    [-0.9, -0.1, -0.1, 0.7],
-    [0.3, -0.08, -0.85, 0.62],
-    [-0.35, -0.12, 0.85, 0.6],
-    [0.75, -0.2, -0.6, 0.5],
-    [-0.75, -0.2, 0.6, 0.5],
-  ];
-  return (
-    <group position={[0, -0.55, 0]} scale={[1.3, 0.55, 1.3]}>
-      {puffs.map(([x, y, z, r], i) => (
-        <mesh key={i} position={[x, y, z]} userData={{ noShadow: true }}>
-          <sphereGeometry args={[r, 24, 16]} />
-          <meshLambertMaterial color="#ffffff" emissive="#f5f7ff" emissiveIntensity={0.8} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function Item({
   o,
   selected,
@@ -200,12 +144,9 @@ function Item({
   const sky = o.layer === "bulut";
   const icon = o.model ? MODEL_ICON[o.model] : KIND_ICON[o.kind];
   const body = (
-    <Inked>
-      {sky && <CloudBase />}
-      <group scale={sky ? 0.8 : 0.85}>
-        {o.model ? <Maket model={o.model} /> : <Building kind={o.kind} level={o.level} done={o.done} />}
-      </group>
-    </Inked>
+    <group scale={sky ? 0.8 : 0.85}>
+      {o.model ? <Maket model={o.model} /> : <Building kind={o.kind} level={o.level} done={o.done} />}
+    </group>
   );
   return (
     <group
@@ -240,15 +181,21 @@ function Item({
           {(selected || hover) && <SquareLine w={2.9} d={2.9} y={0.03} color="#16a34a" />}
         </group>
       )}
-      <Pop active={fresh}>
+      <HoverLift on={hover || selected}>
         {sky ? (
           <Float speed={1.4} rotationIntensity={0} floatIntensity={0.5} floatingRange={[-0.15, 0.15]}>
-            {body}
+            <BuildIn active={fresh} mode="bulut">
+              <Sway seed={o.key.length}>{body}</Sway>
+            </BuildIn>
           </Float>
         ) : (
-          <group position={[0, 0.16, 0]}>{body}</group>
+          <group position={[0, 0.16, 0]}>
+            <BuildIn active={fresh} mode="yer">
+              {body}
+            </BuildIn>
+          </group>
         )}
-      </Pop>
+      </HoverLift>
       {(!compact || selected || hover) && (
         <Html
           position={[0, sky ? -1.1 : 0.1, sky ? 0.9 : 1.5]}
@@ -346,6 +293,8 @@ const FOV = 32;
 
 export default function FieldCanvas({ objects, selected, onSelect, fresh, showLinks }: FieldProps) {
   const { items, zones, skyY, skyRows, hasSky } = useMemo(() => fieldLayout(objects), [objects]);
+  // Kelajak narsalari bitta katta bulut o'rtasida turadi
+  const skyPos = useMemo(() => items.filter((i) => i.layer === "bulut").map((i) => i.pos), [items]);
   const byKey = useMemo(() => new Map(items.map((i) => [i.key, i])), [items]);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const compact = size.w < 640;
@@ -396,14 +345,43 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
   return (
     <Canvas
       shadows
-      gl={{ alpha: true, antialias: true }}
+      gl={{ alpha: true, antialias: true, localClippingEnabled: true }}
       dpr={[1, 2]}
       camera={{ position: [26, 22, 26], fov: FOV, near: 0.5, far: 600 }}
       onPointerMissed={() => onSelect(null)}
     >
       <SizeWatch onSize={setSize} />
-      <hemisphereLight args={["#ffffff", "#e9e3d5", 1.05]} />
-      <ambientLight intensity={0.25} />
+      <hemisphereLight args={["#ffffff", "#e9e3d5", 0.55]} />
+      {/* Studiya muhiti: metall va shisha unda aks etadi (tashqi HDR fayl yo'q, hammasi kodda) */}
+      <Environment resolution={256} frames={1}>
+        <color attach="background" args={["#e9e6df"]} />
+        <Lightformer form="rect" intensity={3} position={[0, 12, 0]} rotation-x={Math.PI / 2} scale={[20, 20, 1]} />
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          position={[-10, 4, 6]}
+          rotation-y={Math.PI / 2}
+          scale={[12, 4, 1]}
+          color="#fff3df"
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.2}
+          position={[10, 3, -4]}
+          rotation-y={-Math.PI / 2}
+          scale={[10, 3, 1]}
+          color="#dbe8ff"
+        />
+        <Lightformer form="ring" intensity={2} position={[6, 6, 10]} scale={4} color="#ffffff" />
+        <Lightformer
+          form="rect"
+          intensity={0.6}
+          position={[0, -2, 0]}
+          rotation-x={-Math.PI / 2}
+          scale={[20, 20, 1]}
+          color="#cfc6b6"
+        />
+      </Environment>
       <directionalLight
         position={[14, 30, 10]}
         intensity={1.45}
@@ -439,15 +417,11 @@ export default function FieldCanvas({ objects, selected, onSelect, fresh, showLi
         <Zone key={z.key} z={z} compact={compact} />
       ))}
       {hasSky && !compact && (
-        <Html
-          position={[0, skyY + 1.2 + skyRows * 3.2, 0]}
-          center
-          zIndexRange={[4, 0]}
-          style={{ pointerEvents: "none" }}
-        >
+        <Html position={[0, skyY + 3 + skyRows * 1.0, 0]} center zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
           <Pill icon="☁️" text="KELAJAK · ORZULAR" tone="#7c3aed" compact={compact} />
         </Html>
       )}
+      {hasSky && <CloudBank items={skyPos} base={skyY - 1.8} top={skyY + (skyRows - 1) * 1.0 + 2.6} />}
       {items.map((o) => (
         <Item
           key={o.key}

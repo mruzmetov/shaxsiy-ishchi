@@ -1,11 +1,13 @@
+import { pickModel } from "../world/models";
 import type { Intent } from "./intents";
+import { analyzeUz, isFutureTalk, normUz, toLatin } from "./uz";
 
 /**
  * Kalitsiz "demo" rejim: oddiy qoidalar bilan o'zbekcha matndan ma'lumot ajratadi.
  * Haqiqiy LLM ulanmaganda ham butun zanjirni (chat → bino) sinab ko'rish uchun.
  * Har bir gapdan ko'pi bilan bitta niyat chiqaradi.
  */
-const norm = (s: string) => s.toLowerCase().replace(/[ʻʼ’‘`´]/g, "'");
+const norm = normUz;
 
 const MULT: [RegExp, number][] = [
   [/^(mlrd|milliard)/, 1e9],
@@ -49,6 +51,10 @@ const FUTURE =
   /(sotib olaman|olaman|olish|qilaman|qilish|boraman|borish|quraman|qurish|bo'laman|bo'lish|erishaman|erishish|topaman|ochaman|ochish|o'rganaman|yutaman|yutish|ko'raman|ko'rish|uchaman|tugataman|kiraman)([^\p{L}]|$)/u;
 // "olish/qilish" fe'llarini olib tashlaymiz: "iPhone olaman" → "iPhone", "Uy qurish" o'zgarmaydi
 const VERB_TAIL = /\s+(ni\s+)?(sotib olaman|sotib olish|olaman|olish|qilaman|qilish)$/iu;
+// Erishilgan narsadan o'tgan zamon fe'lini olib tashlaymiz: "iPhone 18 sotib oldim" → "iPhone 18"
+const PAST_TAIL =
+  /\s+(ni\s+)?(sotib oldim|oldim|qurib bitirdim|qurdim|bitirdim|tugatdim|bordim|borib keldim|erishdim|bo'ldim|ochdim|yutdim)$/iu;
+const ACHIEVED_LEAD = /^(mening\s+)?(orzu(yi|i)?m|maqsadim)\s+(amalga oshdi|ro'yobga chiqdi)\s*[:,-]?\s*/iu;
 
 /** "Orzularim: iPhone olish, Yaponiyaga borish va uy qurish" → alohida bandlar */
 function listItems(raw: string): string[] {
@@ -60,7 +66,18 @@ function listItems(raw: string): string[] {
     .filter((x) => x.length > 1);
 }
 
-const itemTitle = (x: string) => capital(x.replace(VERB_TAIL, "").trim()).slice(0, 120);
+// "3 yilda", "bu yil", "kelasi oy" kabi muddatlar nomga kirmaydi (muddat horizon'da saqlanadi)
+const TIME_LEAD = /^(\d+\s*(yil|oy|hafta|kun)(da|gacha|ichida)?|(bu|shu|keyingi|kelasi)\s+(yil|oy|hafta)(da)?)\s+/iu;
+
+/** Kelajak fe'lini harakat nomiga aylantiradi: "quraman" → "qurish", "o'qiyman" → "o'qish" */
+function verbToNoun(x: string) {
+  return x.replace(/(\p{L}+?)(moqchiman|maqchiman|moqchimiz|aman|amiz|yman)$/iu, (_, stem: string, end: string) =>
+    end === "yman" ? `${stem}sh` : `${stem}ish`,
+  );
+}
+
+const itemTitle = (x: string) =>
+  capital(verbToNoun(x.trim().replace(TIME_LEAD, "")).replace(VERB_TAIL, "").trim()).slice(0, 120);
 
 function cleanTitle(raw: string, strip: RegExp) {
   const s = raw
@@ -99,18 +116,24 @@ function skillLevel(t: string) {
   return 2;
 }
 
-export function parseDemo(text: string, initialCtx: "orzu" | "maqsad" | null = null): Intent[] {
+export function parseDemo(input: string, initialCtx: "orzu" | "maqsad" | null = null): Intent[] {
   const out: Intent[] = [];
+  const text = toLatin(input); // kirillda yozilgan bo'lsa ham tushunamiz
   // Oldingi gap "orzularim..." bo'lsa, keyingi "...olaman" gaplari ham orzu hisoblanadi
   let ctx = initialCtx;
   for (const sentence of text.split(/(?<=[.!?\n])\s+/)) {
     const raw = sentence.trim();
     if (!raw) continue;
     const t = norm(raw);
-    const money = parseAmount(raw);
+    const parsed = parseAmount(raw);
     // "iPhone 18" dagi 18 pul emas: pul faqat valyuta yoki "mln/ming" bilan aytilganda
-    const isMoney = Boolean(money) && /so'm|\bsom\b|\bsum\b|\$|dollar|usd|evro|euro|rubl|mln|million|ming|mlrd|milliard/.test(t);
-    const listKind = /orzu/.test(t) ? "orzu" : /maqsad|rejalar/.test(t) ? "maqsad" : null;
+    // Valyutasiz katta son ham pul: "Bankka 1000000 qo'ydim"
+    const isMoney =
+      Boolean(parsed) &&
+      (/so'm|\bsom\b|\bsum\b|\$|dollar|usd|evro|euro|rubl|mln|million|ming|mlrd|milliard/.test(t) || parsed!.amount >= 1000);
+    const money = isMoney ? parsed : null;
+    const uz = analyzeUz(raw);
+    const listKind = /orzu/.test(t) && !uz.achieved ? "orzu" : /maqsad|rejalar/.test(t) ? "maqsad" : null;
     const items = listKind ? listItems(raw) : [];
 
     if (listKind && (items.length > 1 || (items.length === 1 && /:/.test(raw)))) {
@@ -125,7 +148,7 @@ export function parseDemo(text: string, initialCtx: "orzu" | "maqsad" | null = n
     } else if (listKind && /\bbor\b|ko'p|quyidagi|shunday/.test(t) && items.length === 0) {
       // "Mening shunday orzularim bor" → keyingi gaplar shu turga tegishli
       ctx = listKind;
-    } else if (!isMoney && ctx && FUTURE.test(t)) {
+    } else if (!isMoney && ctx && !uz.achieved && (FUTURE.test(t) || isFutureTalk(raw))) {
       out.push(
         ctx === "orzu"
           ? { type: "orzu", data: { title: itemTitle(raw.replace(/[.!]+$/, "")) } }
@@ -155,6 +178,10 @@ export function parseDemo(text: string, initialCtx: "orzu" | "maqsad" | null = n
     } else if (money && /xarajat|harajat|sarf|to'ladim|sotib oldim|oldim|ketdi|berdim|xarid/.test(t)) {
       const cat = EXPENSE_CATS.find(([, re]) => re.test(t))?.[0] ?? "boshqa";
       out.push({ type: "tranzaksiya", data: { kind: "xarajat", ...money, category: cat, note: raw.slice(0, 300) } });
+    } else if (!isMoney && uz.achieved && (ACHIEVED_LEAD.test(raw) || pickModel(t)) && !/loyiha|proyekt|o'rgan|sertifikat/.test(t)) {
+      // Erishilgan orzu: "iPhone 18 sotib oldim", "Orzuim amalga oshdi: Yaponiyaga bordim" → yerda, "Erishilganlar"
+      const title = capital(raw.replace(ACHIEVED_LEAD, "").replace(/[.!]+$/, "").replace(PAST_TAIL, "").trim()).slice(0, 120);
+      out.push({ type: "orzu", data: { title, achieved: true } });
     } else if (/orzu/.test(t)) {
       out.push({ type: "orzu", data: { title: cleanTitle(raw, /\b(mening|orzuim|orzum|orzuyim|orzu|bu)\b/giu) } });
     } else if (/loyiha|proyekt|startap|startup/.test(t)) {
@@ -178,7 +205,23 @@ export function parseDemo(text: string, initialCtx: "orzu" | "maqsad" | null = n
           level: skillLevel(t),
         },
       });
-    } else if (/maqsad|reja|xohlayman|istayman|moqchiman|kerak/.test(t) || (!isMoney && FUTURE.test(t))) {
+    } else if (!isMoney && uz.mood === "orzu" && !/maqsad|reja/.test(t)) {
+      // "Qani endi Teslam bo'lsa edi", "Dubayga borishni xohlayman" → orzu (bulutda)
+      out.push({
+        type: "orzu",
+        data: {
+          title: itemTitle(
+            cleanTitle(
+              raw,
+              /\b(qani endi|bir kun(i)?|qachondir|kelajakda|bo'lsa edi|edi|xohlayman|istayman|xohlardim|istardim|ni)\b/giu,
+            )
+              .replace(/(ishni|ni)$/iu, "")
+              // "Teslam" → "Tesla", "uyim" → "uy": bitta so'zli orzuda egalik qo'shimchasini olib tashlaymiz
+              .replace(/^(\p{L}{2,}?)(i?m)$/u, "$1"),
+          ),
+        },
+      });
+    } else if (/maqsad|reja|xohlayman|istayman|moqchiman|kerak/.test(t) || (!isMoney && (FUTURE.test(t) || uz.tense === "kelajak"))) {
       out.push({
         type: "maqsad",
         data: {

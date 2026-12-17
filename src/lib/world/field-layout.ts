@@ -87,7 +87,8 @@ export function fieldLayout(objects: WorldObject[]) {
     items.push({
       ...o,
       layer: "bulut",
-      pos: [off * rx, skyY + row * 3.2, -off * rx],
+      // Qatorlar orqaga (chuqurlik bo'ylab) va biroz yuqoriga: hammasi bitta bulut ichida
+      pos: [off * rx - row * 3.6 * rx, skyY + row * 1.0, -off * rx - row * 3.6 * rx],
     });
   });
   const total = Math.max(totalW, totalD);
