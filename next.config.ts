@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Docker uchun standalone; Cloudflare uchun OpenNext o'zi moslaydi
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {
@@ -13,6 +15,3 @@ const nextConfig: NextConfig = {
 
 export default nextConfig;
 
-
-// `next dev` da Cloudflare binding'lari (lokal D1) ishlashi uchun
-import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());

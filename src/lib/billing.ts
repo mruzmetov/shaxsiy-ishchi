@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { aiUsage, creditPurchases, users } from "@/db/schema";
-import { isPremium, monthlyLimit, periodOf, PLANS, quotaFrom, type PlanKey, type Quota } from "@/config/tarif";
+import { extendPremium, isPremium, monthlyLimit, periodOf, PLANS, quotaFrom, type PlanKey, type Quota } from "@/config/tarif";
 
 export type Charge = { source: "free" | "paid"; period: string };
 
@@ -60,7 +60,7 @@ export async function refundMessage(userId: string, charge: Charge) {
   if (charge.source === "free") {
     await db
       .update(aiUsage)
-      .set({ used: sql`max(${aiUsage.used} - 1, 0)` })
+      .set({ used: sql`greatest(${aiUsage.used} - 1, 0)` })
       .where(and(eq(aiUsage.userId, userId), eq(aiUsage.period, charge.period)));
   } else {
     await db
@@ -85,30 +85,31 @@ export async function createPurchase(userId: string, plan: PlanKey, provider: st
  * webhook'ni qayta yuborsa ham xabarlar ikki marta qo'shilmaydi.
  */
 export async function markPurchasePaid(purchaseId: string, providerRef?: string) {
-  // D1 interaktiv tranzaksiyani qo'llamaydi. Holatni "kutilmoqda" -> "tolangan" ga o'tkazish
-  // atomar: faqat bitta chaqiruv qatorni oladi, qayta kelgan webhook bo'sh natija oladi.
-  const [p] = await db
-    .update(creditPurchases)
-    .set({ status: "tolangan", paidAt: new Date(), providerRef })
-    .where(and(eq(creditPurchases.id, purchaseId), eq(creditPurchases.status, "kutilmoqda")))
-    .returning();
-  if (!p) return false;
-  if (p.messages > 0) {
-    await db
-      .update(users)
-      .set({ paidCredits: sql`${users.paidCredits} + ${p.messages}` })
-      .where(eq(users.id, p.userId));
-  }
-  if (p.months > 0) {
-    // Muddat bitta SQL ichida hisoblanadi, shuning uchun bir vaqtdagi ikki to'lov ham to'g'ri qo'shiladi:
-    // max(hozir, joriy muddat) + N oy
-    const now = Date.now();
-    await db
-      .update(users)
-      .set({
-        premiumUntil: sql`(unixepoch(max(coalesce(${users.premiumUntil}, 0), ${now}) / 1000.0, 'unixepoch', ${`+${p.months} months`}) * 1000)`,
-      })
-      .where(eq(users.id, p.userId));
-  }
-  return true;
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .update(creditPurchases)
+      .set({ status: "tolangan", paidAt: new Date(), providerRef })
+      .where(and(eq(creditPurchases.id, purchaseId), eq(creditPurchases.status, "kutilmoqda")))
+      .returning();
+    if (!p) return false;
+    if (p.messages > 0) {
+      await tx
+        .update(users)
+        .set({ paidCredits: sql`${users.paidCredits} + ${p.messages}` })
+        .where(eq(users.id, p.userId));
+    }
+    if (p.months > 0) {
+      // Qatorni qulflab o'qiymiz: bir vaqtdagi ikki to'lov muddatni to'g'ri qo'shsin
+      const [u] = await tx
+        .select({ until: users.premiumUntil })
+        .from(users)
+        .where(eq(users.id, p.userId))
+        .for("update");
+      await tx
+        .update(users)
+        .set({ premiumUntil: extendPremium(u?.until ?? null, p.months) })
+        .where(eq(users.id, p.userId));
+    }
+    return true;
+  });
 }
