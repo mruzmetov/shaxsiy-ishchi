@@ -13,7 +13,7 @@ Yaratilgan bazaning **Database ID** sini `wrangler.jsonc` dagi `database_id` ga 
 
 | Sozlama | Qiymat |
 | --- | --- |
-| Worker nomi | `shaxsiy-panel` |
+| Worker nomi | `shaxsiy-ishchi` (wrangler.jsonc dagi `name` bilan bir xil) |
 | Branch | `main` |
 | Build command | `npx opennextjs-cloudflare build` |
 | Deploy command | `npm run db:migrate:remote && npx opennextjs-cloudflare deploy` |
