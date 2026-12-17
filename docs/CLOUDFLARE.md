@@ -1,35 +1,37 @@
-# Cloudflare Workers'ga joylash
+# Cloudflare'ga joylash
 
-Ilova [OpenNext](https://opennext.js.org/cloudflare) adapteri orqali Cloudflare Workers'da ishlaydi. Docker/Node varianti ham o'zgarishsiz ishlayveradi.
+Ilova [OpenNext](https://opennext.js.org/cloudflare) adapteri orqali Cloudflare Workers'da ishlaydi, baza esa Cloudflare D1 (SQLite).
 
-## Kerakli narsalar
+## 1. D1 bazasini yaratish (bir marta)
 
-| Nima | Qayerda |
+Cloudflare paneli: **Storage & Databases → D1 SQL Database → Create**, nomi `shaxsiy-panel-db`.
+Yaratilgan bazaning **Database ID** sini `wrangler.jsonc` dagi `database_id` ga yozing (bu maxfiy emas).
+
+## 2. Workers Builds (GitHub orqali avtomatik)
+
+**Workers & Pages → Create → Import a repository**, `shaxsiy-ishchi`:
+
+| Sozlama | Qiymat |
 | --- | --- |
-| Postgres bazasi (masalan Neon) | `DATABASE_URL` |
-| Shifrlash kaliti (`openssl rand -base64 32`) | `ENCRYPTION_KEY` |
-| AI kalitlari (ixtiyoriy) | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
-| Cloudflare API token ("Edit Cloudflare Workers" shabloni) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` |
+| Worker nomi | `shaxsiy-panel` |
+| Branch | `main` |
+| Build command | `npx opennextjs-cloudflare build` |
+| Deploy command | `npm run db:migrate:remote && npx opennextjs-cloudflare deploy` |
 
-## Qadamlar
+## 3. Maxfiy qiymatlar
 
-```bash
-# 1. Bazaga jadvallarni yaratish
-DATABASE_URL=... npm run db:migrate
+Worker → **Settings → Variables and Secrets** (Runtime):
 
-# 2. Worker'ni yig'ish va yuklash
-CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... npm run deploy
+- `ENCRYPTION_KEY`: `openssl rand -base64 32`. Yo'qolsa, shifrlangan yozuvlarni tiklab bo'lmaydi.
+- `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`: ixtiyoriy.
 
-# 3. Maxfiy qiymatlarni Worker'ga qo'shish (yoki Cloudflare paneli > Workers > shaxsiy-panel > Settings > Variables)
-npx wrangler secret put DATABASE_URL
-npx wrangler secret put ENCRYPTION_KEY
-npx wrangler secret put ANTHROPIC_API_KEY
-```
+## Lokal
 
-Lokal sinov: `.dev.vars` faylga `DATABASE_URL` va `ENCRYPTION_KEY` yozib, `npm run preview`.
+- `npm run db:migrate`, keyin `npm run dev`: lokal D1 nusxasi bilan ishlaydi.
+- `npm run preview`: Workers muhitida (workerd) sinash; `.dev.vars` ga `ENCRYPTION_KEY` yozing.
 
 ## Workers uchun qilingan moslashlar
 
-- Parol xeshlash Argon2 (native modul) o'rniga Web Crypto PBKDF2-SHA256 (100 000 iteratsiya).
-- Baza ulanishi Workers'da har bir so'rov uchun alohida ochiladi (`src/db/index.ts`), Node'da umumiy pool.
+- Parol xeshlash: Web Crypto PBKDF2-SHA256, 100 000 iteratsiya.
+- D1 interaktiv tranzaksiyani qo'llamaydi: to'lovni tasdiqlash holatni atomar o'zgartirish va bitta SQL bilan muddat qo'shish orqali qilinadi (`src/lib/billing.ts`).
 - `proxy.ts` Node middleware sifatida ishlaydi; OpenNext buni hozircha "eksperimental" deb belgilaydi.

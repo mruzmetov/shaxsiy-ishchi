@@ -1,81 +1,79 @@
-import {
-  boolean,
-  date,
-  index,
-  integer,
-  numeric,
-  pgEnum,
-  primaryKey,
-  pgTable,
-  text,
-  timestamp,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { index, integer, numeric, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// Cloudflare D1 (SQLite). Vaqt ustunlari millisekundlarda saqlanadi va Date bo'lib qaytadi,
+// sana ustunlari "YYYY-MM-DD" matni, pul miqdorlari numeric (matn ko'rinishida qaytadi).
+const uuid = (name: string) => text(name);
+const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
+const date = (name: string) => text(name);
+const boolean = (name: string) => integer(name, { mode: "boolean" });
+const newId = () => crypto.randomUUID();
 
 const createdAt = () =>
-  timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+  timestamp("created_at")
+    .notNull()
+    .$defaultFn(() => new Date());
 
 /** Har bir foydalanuvchiga tegishli jadvallar uchun umumiy ustunlar. */
 const owned = () => ({
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: uuid("id").primaryKey().$defaultFn(newId),
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   createdAt: createdAt(),
 });
 
-export const users = pgTable("users", {
-  id: uuid("id").primaryKey().defaultRandom(),
+export const users = sqliteTable("users", {
+  id: uuid("id").primaryKey().$defaultFn(newId),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   passwordHash: text("password_hash").notNull(),
   /** Sotib olingan, hali ishlatilmagan AI xabarlari (oy o'tsa ham yonmaydi). */
   paidCredits: integer("paid_credits").notNull().default(0),
   /** Premium obuna shu vaqtgacha amal qiladi (null yoki o'tgan sana = bepul tarif). */
-  premiumUntil: timestamp("premium_until", { withTimezone: true }),
+  premiumUntil: timestamp("premium_until"),
   createdAt: createdAt(),
 });
 
 /** Sessiya: cookie'dagi tokenning SHA-256 xeshi saqlanadi, tokenning o'zi emas. */
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   "sessions",
   {
     id: text("id").primaryKey(),
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
     createdAt: createdAt(),
   },
   (t) => [index("sessions_user_idx").on(t.userId)],
 );
 
-export const projectStatus = pgEnum("project_status", [
+export const projectStatus = [
   "rejada",
   "jarayonda",
   "tugallangan",
-]);
+] as const;
 
-export const projects = pgTable(
+export const projects = sqliteTable(
   "projects",
   {
     ...owned(),
     title: text("title").notNull(),
     description: text("description"),
-    status: projectStatus("status").notNull().default("rejada"),
+    status: text("status", { enum: projectStatus }).notNull().default("rejada"),
   },
   (t) => [index("projects_user_idx").on(t.userId)],
 );
 
-export const goalHorizon = pgEnum("goal_horizon", ["qisqa", "orta", "uzoq"]);
+export const goalHorizon = ["qisqa", "orta", "uzoq"] as const;
 
-export const goals = pgTable(
+export const goals = sqliteTable(
   "goals",
   {
     ...owned(),
     title: text("title").notNull(),
     description: text("description"),
-    horizon: goalHorizon("horizon").notNull().default("orta"),
+    horizon: text("horizon", { enum: goalHorizon }).notNull().default("orta"),
     targetDate: date("target_date"),
     done: boolean("done").notNull().default(false),
     /** 3D maket kaliti (src/lib/world/models.ts), bo'sh bo'lsa nomdan tanlanadi */
@@ -85,7 +83,7 @@ export const goals = pgTable(
 );
 
 /** Kundalik matni AES-256-GCM bilan shifrlangan holda saqlanadi. */
-export const journalEntries = pgTable(
+export const journalEntries = sqliteTable(
   "journal_entries",
   {
     ...owned(),
@@ -96,20 +94,20 @@ export const journalEntries = pgTable(
   (t) => [index("journal_user_idx").on(t.userId, t.entryDate)],
 );
 
-export const meetings = pgTable(
+export const meetings = sqliteTable(
   "meetings",
   {
     ...owned(),
     title: text("title").notNull(),
     withWhom: text("with_whom"),
     location: text("location"),
-    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    startsAt: timestamp("starts_at").notNull(),
     notes: text("notes"),
   },
   (t) => [index("meetings_user_idx").on(t.userId, t.startsAt)],
 );
 
-export const dreams = pgTable(
+export const dreams = sqliteTable(
   "dreams",
   {
     ...owned(),
@@ -122,17 +120,17 @@ export const dreams = pgTable(
   (t) => [index("dreams_user_idx").on(t.userId)],
 );
 
-export const transactionKind = pgEnum("transaction_kind", [
+export const transactionKind = [
   "daromad",
   "xarajat",
-]);
+] as const;
 
-export const transactions = pgTable(
+export const transactions = sqliteTable(
   "transactions",
   {
     ...owned(),
-    kind: transactionKind("kind").notNull(),
-    amount: numeric("amount", { precision: 16, scale: 2 }).notNull(),
+    kind: text("kind", { enum: transactionKind }).notNull(),
+    amount: numeric("amount").notNull(),
     currency: text("currency").notNull().default("UZS"),
     category: text("category"),
     note: text("note"),
@@ -142,14 +140,14 @@ export const transactions = pgTable(
 );
 
 /** Omonat (bank depoziti). Olamda bank binosi bo'lib ko'rinadi. */
-export const savings = pgTable(
+export const savings = sqliteTable(
   "savings",
   {
     ...owned(),
     bank: text("bank").notNull(),
-    amount: numeric("amount", { precision: 16, scale: 2 }).notNull(),
+    amount: numeric("amount").notNull(),
     currency: text("currency").notNull().default("UZS"),
-    rate: numeric("rate", { precision: 5, scale: 2 }),
+    rate: numeric("rate"),
     note: text("note"),
     goalId: uuid("goal_id").references(() => goals.id, { onDelete: "set null" }),
     depositedOn: date("deposited_on").notNull(),
@@ -158,7 +156,7 @@ export const savings = pgTable(
 );
 
 /** Ko'nikma: 1-5 daraja. Olamda akademiya binosi (qavatlar = daraja). */
-export const skills = pgTable(
+export const skills = sqliteTable(
   "skills",
   {
     ...owned(),
@@ -172,7 +170,7 @@ export const skills = pgTable(
 );
 
 /** G'oya. Olamda yonib turgan chiroq ko'rinishida. */
-export const ideas = pgTable(
+export const ideas = sqliteTable(
   "ideas",
   {
     ...owned(),
@@ -183,14 +181,14 @@ export const ideas = pgTable(
   (t) => [index("ideas_user_idx").on(t.userId)],
 );
 
-export const chatRole = pgEnum("chat_role", ["user", "assistant"]);
+export const chatRole = ["user", "assistant"] as const;
 
 /** Chat tarixi. Matn shifrlangan holda saqlanadi (seal). */
-export const chatMessages = pgTable(
+export const chatMessages = sqliteTable(
   "chat_messages",
   {
     ...owned(),
-    role: chatRole("role").notNull(),
+    role: text("role", { enum: chatRole }).notNull(),
     contentEnc: text("content_enc").notNull(),
     model: text("model"),
   },
@@ -198,7 +196,7 @@ export const chatMessages = pgTable(
 );
 
 /** Oylik bepul AI so'rovlari hisoblagichi. period = "YYYY-MM" (Toshkent vaqti). */
-export const aiUsage = pgTable(
+export const aiUsage = sqliteTable(
   "ai_usage",
   {
     userId: uuid("user_id")
@@ -210,24 +208,24 @@ export const aiUsage = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.period] })],
 );
 
-export const purchaseKind = pgEnum("purchase_kind", ["paket", "premium_oy", "premium_yil"]);
+export const purchaseKind = ["paket", "premium_oy", "premium_yil"] as const;
 
-export const purchaseStatus = pgEnum("purchase_status", ["kutilmoqda", "tolangan", "bekor"]);
+export const purchaseStatus = ["kutilmoqda", "tolangan", "bekor"] as const;
 
 /** Xarid: xabar paketi yoki Premium obuna. To'lov tizimi (Payme/Click/Uzum) providerRef orqali bog'lanadi. */
-export const creditPurchases = pgTable(
+export const creditPurchases = sqliteTable(
   "credit_purchases",
   {
     ...owned(),
-    kind: purchaseKind("kind").notNull().default("paket"),
+    kind: text("kind", { enum: purchaseKind }).notNull().default("paket"),
     messages: integer("messages").notNull().default(0),
     /** Premium uchun: necha oy qo'shiladi */
     months: integer("months").notNull().default(0),
     amountUzs: integer("amount_uzs").notNull(),
-    status: purchaseStatus("status").notNull().default("kutilmoqda"),
+    status: text("status", { enum: purchaseStatus }).notNull().default("kutilmoqda"),
     provider: text("provider"),
     providerRef: text("provider_ref"),
-    paidAt: timestamp("paid_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at"),
   },
   (t) => [index("purchases_user_idx").on(t.userId, t.createdAt)],
 );

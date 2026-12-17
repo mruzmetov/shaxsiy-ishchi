@@ -44,7 +44,7 @@ Subagent yoki fon jarayoni qachon kerak bo'ladi:
 
 1. Chat → `sendMessage` server action (`src/app/olam/actions.ts`).
 2. `runAgent` (`src/lib/ai/agent.ts`): tanlangan model + tool'lar, oxirgi 10 xabar konteksti, mavjud maqsadlar ro'yxati.
-3. Tool → `applyIntent` (`src/lib/ai/apply.ts`) → PostgreSQL jadvallari (moliya, maqsadlar, ko'nikmalar...).
+3. Tool → `applyIntent` (`src/lib/ai/apply.ts`) → D1 (SQLite) jadvallari (moliya, maqsadlar, ko'nikmalar...).
 4. `loadWorld` (`src/lib/world/load.ts`) barcha jadvallarni olam obyektlariga aylantiradi. Olam alohida saqlanmaydi,
    u ma'lumotlarning ko'rinishi: bitta haqiqat manbai.
 5. `layoutWorld` (`src/lib/world/layout.ts`) obyektlarni 4 tumanga deterministik joylaydi.
