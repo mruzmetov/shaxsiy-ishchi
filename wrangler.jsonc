@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "shaxsiy-panel",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "upload_source_maps": true,
+  "observability": { "enabled": true },
+  // Ochiq sozlamalar. Maxfiy qiymatlar (DATABASE_URL, ENCRYPTION_KEY, AI kalitlari)
+  // Cloudflare panelida yoki `wrangler secret put` bilan secret sifatida qo'shiladi.
+  "vars": { "NEXT_PUBLIC_APP_NAME": "Panel" }
+}
