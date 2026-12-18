@@ -23,7 +23,17 @@ Yaratilgan bazaning **Database ID** sini `wrangler.jsonc` dagi `database_id` ga 
 Worker → **Settings → Variables and Secrets** (Runtime):
 
 - `ENCRYPTION_KEY`: `openssl rand -base64 32`. Yo'qolsa, shifrlangan yozuvlarni tiklab bo'lmaydi.
+- `GOOGLE_CLIENT_ID`: Google bilan kirish uchun (pastga qarang). Maxfiy emas, oddiy o'zgaruvchi bo'lishi ham mumkin.
 - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`: ixtiyoriy.
+
+## Google bilan kirish (One Tap)
+
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → **Create credentials → OAuth client ID**, turi **Web application**.
+2. **Authorized JavaScript origins** ga saytning manzilini qo'shing (masalan `https://shaxsiy-ishchi.<akkaunt>.workers.dev` va o'z domeningiz), lokal sinov uchun `http://localhost` va `http://localhost:3000`. Redirect URI kerak emas.
+3. **OAuth consent screen** da ilova nomi va email'ni to'ldiring (scope'lar: `openid`, `email`, `profile`).
+4. Hosil bo'lgan Client ID ni Worker'ga `GOOGLE_CLIENT_ID` sifatida qo'shing va `npm run db:migrate:remote` (deploy buyrug'i buni o'zi bajaradi).
+
+Shu email bilan parol orqali ochilgan hisob bo'lsa, Google hisobi unga avtomatik bog'lanadi.
 
 ## Lokal
 

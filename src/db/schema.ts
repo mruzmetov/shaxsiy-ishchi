@@ -26,7 +26,10 @@ export const users = sqliteTable("users", {
   id: uuid("id").primaryKey().$defaultFn(newId),
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
+  /** Faqat Google orqali kirgan foydalanuvchida bo'sh satr (parol bilan kirib bo'lmaydi). */
   passwordHash: text("password_hash").notNull(),
+  /** Google hisobining doimiy id'si ("sub"), Google bilan kirish uchun. */
+  googleSub: text("google_sub").unique(),
   /** Sotib olingan, hali ishlatilmagan AI xabarlari (oy o'tsa ham yonmaydi). */
   paidCredits: integer("paid_credits").notNull().default(0),
   /** Premium obuna shu vaqtgacha amal qiladi (null yoki o'tgan sana = bepul tarif). */
