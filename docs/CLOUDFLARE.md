@@ -23,7 +23,7 @@ Yaratilgan bazaning **Database ID** sini `wrangler.jsonc` dagi `database_id` ga 
 Worker → **Settings → Variables and Secrets** (Runtime):
 
 - `ENCRYPTION_KEY`: `openssl rand -base64 32`. Yo'qolsa, shifrlangan yozuvlarni tiklab bo'lmaydi.
-- `GOOGLE_CLIENT_ID`: Google bilan kirish uchun (pastga qarang). Maxfiy emas, oddiy o'zgaruvchi bo'lishi ham mumkin.
+- `GOOGLE_CLIENT_ID`: `wrangler.jsonc` dagi `vars` da turadi (maxfiy emas).
 - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`: ixtiyoriy.
 
 ## Google bilan kirish (One Tap)
@@ -33,7 +33,16 @@ Worker → **Settings → Variables and Secrets** (Runtime):
 3. **OAuth consent screen** da ilova nomi va email'ni to'ldiring (scope'lar: `openid`, `email`, `profile`).
 4. Hosil bo'lgan Client ID ni Worker'ga `GOOGLE_CLIENT_ID` sifatida qo'shing va `npm run db:migrate:remote` (deploy buyrug'i buni o'zi bajaradi).
 
-Shu email bilan parol orqali ochilgan hisob bo'lsa, Google hisobi unga avtomatik bog'lanadi.
+Kirish faqat Google orqali. Avval parol bilan ochilgan hisoblar shu email'dagi Google hisobiga avtomatik bog'lanadi.
+
+Ilovani **Publish** qilish uchun Branding sahifasida:
+
+- Application home page: `https://shaxsiy-ishchi.ruzmetov.workers.dev`
+- Privacy policy: `https://shaxsiy-ishchi.ruzmetov.workers.dev/maxfiylik`
+- Terms of service: `https://shaxsiy-ishchi.ruzmetov.workers.dev/shartlar`
+- Authorized domains: `ruzmetov.workers.dev`
+
+Ixtiyoriy: `CONTACT_EMAIL` o'zgaruvchisi qo'shilsa, u maxfiylik va shartlar sahifalarida murojaat manzili sifatida ko'rinadi.
 
 ## Lokal
 
@@ -42,6 +51,5 @@ Shu email bilan parol orqali ochilgan hisob bo'lsa, Google hisobi unga avtomatik
 
 ## Workers uchun qilingan moslashlar
 
-- Parol xeshlash: Web Crypto PBKDF2-SHA256, 100 000 iteratsiya.
 - D1 interaktiv tranzaksiyani qo'llamaydi: to'lovni tasdiqlash holatni atomar o'zgartirish va bitta SQL bilan muddat qo'shish orqali qilinadi (`src/lib/billing.ts`).
 - `proxy.ts` Node middleware sifatida ishlaydi; OpenNext buni hozircha "eksperimental" deb belgilaydi.

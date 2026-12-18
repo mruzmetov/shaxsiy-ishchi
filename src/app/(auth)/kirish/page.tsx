@@ -1,9 +1,7 @@
-import Link from "next/link";
 import { connection } from "next/server";
-import { ActionForm } from "@/components/action-form";
-import { GoogleSignIn, OrDivider } from "@/components/google-sign-in";
-import { Card, Input, Label } from "@/components/ui";
-import { login } from "../actions";
+import { GoogleSignIn } from "@/components/google-sign-in";
+import { LegalLinks } from "@/components/legal-links";
+import { Card } from "@/components/ui";
 
 export const metadata = { title: "Kirish" };
 
@@ -13,27 +11,21 @@ export default async function LoginPage() {
   const googleClientId = process.env.GOOGLE_CLIENT_ID;
   return (
     <Card>
-      <h1 className="mb-4 text-lg font-semibold">Kirish</h1>
-      {googleClientId && (
-        <>
-          <GoogleSignIn clientId={googleClientId} context="signin" />
-          <OrDivider />
-        </>
-      )}
-      <ActionForm action={login} submitLabel="Kirish">
-        <Label text="Email">
-          <Input name="email" type="email" autoComplete="email" required />
-        </Label>
-        <Label text="Parol">
-          <Input name="password" type="password" autoComplete="current-password" required />
-        </Label>
-      </ActionForm>
-      <p className="mt-4 text-sm text-zinc-500">
-        Hisobingiz yo&apos;qmi?{" "}
-        <Link href="/royxat" className="text-emerald-700 hover:underline">
-          Ro&apos;yxatdan o&apos;ting
-        </Link>
+      <h1 className="mb-1 text-lg font-semibold">Kirish</h1>
+      <p className="mb-4 text-sm text-zinc-500">
+        Google hisobingiz bilan bir bosishda kiring. Hisobingiz bo&apos;lmasa, avtomatik yaratiladi.
       </p>
+      {googleClientId ? (
+        <GoogleSignIn clientId={googleClientId} />
+      ) : (
+        <p role="alert" className="text-sm text-red-600">
+          Google bilan kirish hali sozlanmagan (GOOGLE_CLIENT_ID).
+        </p>
+      )}
+      <p className="mt-4 text-xs text-zinc-500">
+        Kirish orqali siz foydalanish shartlari va maxfiylik siyosatiga rozilik bildirasiz.
+      </p>
+      <LegalLinks className="mt-2" />
     </Card>
   );
 }
