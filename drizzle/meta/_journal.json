@@ -15,6 +15,13 @@
       "when": 1797594703989,
       "tag": "0001_google_kirish",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797610672560,
+      "tag": "0002_parolsiz",
+      "breakpoints": true
     }
   ]
 }

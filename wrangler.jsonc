@@ -18,5 +18,10 @@
   ],
   // Ochiq sozlamalar. Maxfiy qiymatlar (ENCRYPTION_KEY, AI kalitlari)
   // Cloudflare panelida yoki `wrangler secret put` bilan secret sifatida qo'shiladi.
-  "vars": { "NEXT_PUBLIC_APP_NAME": "Panel" }
+  // GOOGLE_CLIENT_ID maxfiy emas (sahifada ochiq ko'rinadi). Shu yerda turishi kerak, aks holda
+  // har bir deploy paneldagi oddiy o'zgaruvchilarni o'chirib yuboradi.
+  "vars": {
+    "NEXT_PUBLIC_APP_NAME": "Panel",
+    "GOOGLE_CLIENT_ID": "729578817993-ajhu3etpshndslj1mcgtelctjlcq5rvr.apps.googleusercontent.com"
+  }
 }

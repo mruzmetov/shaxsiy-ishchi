@@ -19,7 +19,7 @@ bo'lmasa "Demo" rejim oddiy qoidalar bilan ishlaydi. Arxitektura: [docs/ARXITEKT
 - **Next.js 16** (App Router, Server Actions) + TypeScript + Tailwind CSS 4
 - **three.js + React Three Fiber** (3D olam), **Vercel AI SDK** (Claude, ChatGPT, Gemini; ovoz → matn)
 - **Cloudflare D1** (SQLite) + **Drizzle ORM** (migratsiyalar `drizzle/` papkasida)
-- **O'z autentifikatsiya tizimi**: PBKDF2-SHA256 parol xeshi (Web Crypto), bazada saqlanadigan sessiyalar
+- **Kirish faqat Google orqali** (One Tap, ID token serverda tekshiriladi), bazada saqlanadigan sessiyalar
   (cookie'da tasodifiy token, bazada faqat uning SHA-256 xeshi)
 - **Shifrlash**: kundalik matni AES-256-GCM bilan, har bir foydalanuvchi uchun alohida kalit (HKDF)
 - **Cloudflare Workers** ga OpenNext orqali joylanadi: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md)
@@ -56,7 +56,8 @@ Qadamlar: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 ```
 src/
   app/
-    (auth)/kirish, (auth)/royxat   Kirish va ro'yxatdan o'tish
+    (auth)/kirish                  Google bilan kirish (hisob avtomatik yaratiladi)
+    (legal)/maxfiylik, shartlar    Maxfiylik siyosati va foydalanish shartlari
     panel/                         Himoyalangan panel (har bir modul o'z papkasida)
       loyihalar, maqsadlar, kundalik, uchrashuvlar, orzular, moliya
   db/schema.ts                     Barcha jadvallar
@@ -77,7 +78,6 @@ src/
 
 ## Keyingi qadamlar
 
-- Kirish urinishlarini cheklash (rate limit), email tasdiqlash, parolni tiklash
 - Yozuvlarni tahrirlash, qidiruv, teglar
 - Yangi modullar: uy qurilishi rejasi (bosqichlar va smeta), o'tmish xronologiyasi, ko'nikmalar
 - Ma'lumotlarni eksport qilish va hisobni o'chirish

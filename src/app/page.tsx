@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal-links";
 import { site } from "@/config/site";
 
 const modules = [
@@ -17,11 +18,8 @@ export default function Home() {
         <h1 className="text-4xl font-semibold tracking-tight text-emerald-700">{site.name}</h1>
         <p className="mt-3 text-lg text-zinc-600 dark:text-zinc-400">{site.tagline}</p>
         <div className="mt-6 flex gap-3">
-          <Link href="/royxat" className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
+          <Link href="/kirish" className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700">
             Boshlash
-          </Link>
-          <Link href="/kirish" className="rounded-lg px-4 py-2 font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">
-            Kirish
           </Link>
         </div>
       </div>
@@ -36,6 +34,7 @@ export default function Home() {
       <p className="text-sm text-zinc-500">
         Ma&apos;lumotlaringiz faqat sizga ko&apos;rinadi. Kundalik yozuvlari bazada shifrlangan holda saqlanadi.
       </p>
+      <LegalLinks />
     </main>
   );
 }
