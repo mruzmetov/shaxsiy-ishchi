@@ -1,26 +1,12 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1797527236828,
-      "tag": "0000_d1_boshlangich",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1797594703989,
-      "tag": "0001_google_kirish",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1797610672560,
-      "tag": "0002_parolsiz",
+      "version": "7",
+      "when": 1797923383891,
+      "tag": "0000_boshlangich",
       "breakpoints": true
     }
   ]

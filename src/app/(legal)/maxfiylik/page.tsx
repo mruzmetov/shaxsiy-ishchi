@@ -17,15 +17,15 @@ export default async function PrivacyPage() {
 
       <h2>Google orqali kirish</h2>
       <p>
-        Kirish faqat Google hisobi orqali amalga oshiriladi. Google bizga faqat quyidagilarni beradi:
-        ismingiz, email manzilingiz va Google hisobingizning o&apos;zgarmas identifikatori. Parolingiz
+        Kirish faqat Google hisobi orqali amalga oshiriladi. Google bizga va kirish xizmatimiz Clerk&apos;ga faqat quyidagilarni beradi:
+        ismingiz, email manzilingiz, profil rasmingiz va Google hisobingizning o&apos;zgarmas identifikatori. Parolingiz
         bizga hech qachon ko&apos;rinmaydi. Boshqa Google ma&apos;lumotlaringizga (Gmail, Drive,
         kontaktlar va h.k.) kirish huquqi so&apos;ralmaydi.
       </p>
 
       <h2>Siz kiritadigan ma&apos;lumotlar</h2>
       <p>
-        Loyihalar, maqsadlar, kundalik, uchrashuvlar, orzular, moliya yozuvlari va AI yordamchi bilan
+        Loyihalar, maqsadlar, kundalik, uchrashuvlar, orzular, moliya yozuvlari, fayllar va AI yordamchi bilan
         suhbatlar faqat sizning hisobingizga bog&apos;lanib saqlanadi va boshqa foydalanuvchilarga
         ko&apos;rinmaydi. Kundalik yozuvlari va AI suhbatlari bazada AES-256 bilan shifrlangan holda
         saqlanadi.
@@ -33,7 +33,8 @@ export default async function PrivacyPage() {
 
       <h2>Ma&apos;lumot qayerda saqlanadi</h2>
       <ul>
-        <li>Ilova va baza Cloudflare (Workers va D1) serverlarida joylashgan.</li>
+        <li>Ilova Vercel serverlarida, baza Supabase&apos;da, yuklagan fayllaringiz Amazon S3&apos;da joylashgan.</li>
+        <li>Kirish jarayoni va sessiyalarni Clerk xizmati boshqaradi.</li>
         <li>
           AI yordamchidan foydalanganingizda xabaringiz javob olish uchun tanlangan model provayderiga
           (Anthropic, OpenAI yoki Google) yuboriladi. Ovozli xabar matnga aylantirish uchun OpenAI&apos;ga
@@ -44,9 +45,8 @@ export default async function PrivacyPage() {
 
       <h2>Cookie&apos;lar</h2>
       <p>
-        Faqat zarur cookie&apos;lar ishlatiladi: tizimga kirganingizni eslab qolish uchun sessiya cookie&apos;si
-        (30 kun) va Google bilan kirish jarayonini himoyalash uchun qisqa muddatli cookie. Reklama yoki
-        kuzatuv cookie&apos;lari yo&apos;q.
+        Faqat zarur cookie&apos;lar ishlatiladi: tizimga kirganingizni eslab qolish va kirish jarayonini
+        himoyalash uchun Clerk cookie&apos;lari. Reklama yoki kuzatuv cookie&apos;lari yo&apos;q.
       </p>
 
       <h2>Ma&apos;lumotlarni ulashish</h2>

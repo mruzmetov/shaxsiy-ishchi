@@ -8,6 +8,7 @@ import type { Quota } from "@/config/tarif";
 import { KIND_ZONE, type BuildingKind, type WorldObject, type Zone } from "@/lib/world/types";
 import { isFuture } from "@/lib/world/field-layout";
 import { MODEL_ICON } from "@/lib/world/models";
+import { LogoutButton } from "@/components/logout-button";
 import { ChatBox } from "./chat-box";
 import { DetailsCard } from "./details-card";
 import { DataTree, KIND_ICON } from "./tree";
@@ -39,7 +40,6 @@ export function OlamShell({
   models,
   initialModel,
   serverVoice,
-  logout,
   quota,
 }: {
   appName: string;
@@ -49,7 +49,6 @@ export function OlamShell({
   models: ModelOption[];
   initialModel: ModelKey;
   serverVoice: boolean;
-  logout: () => Promise<void>;
   quota: Quota;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
@@ -91,11 +90,7 @@ export function OlamShell({
                 {label}
               </Link>
             ))}
-            <form action={logout}>
-              <button className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                Chiqish
-              </button>
-            </form>
+            <LogoutButton className="rounded-lg px-2 py-1 text-zinc-600 hover:bg-zinc-200/60 dark:text-zinc-300 dark:hover:bg-zinc-800" />
           </nav>
         </header>
         <div className="mx-4 mt-3 flex gap-1 rounded-xl bg-zinc-200/60 p-1 text-sm dark:bg-zinc-800">

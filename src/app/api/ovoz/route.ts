@@ -3,7 +3,8 @@ import { getCurrentUser } from "@/lib/dal";
 import { canTranscribe, transcriptionModel } from "@/lib/ai/providers";
 import { getQuota } from "@/lib/billing";
 
-const MAX_BYTES = 10 * 1024 * 1024;
+// Vercel funksiyasi 4.5 MB dan katta so'rovni qabul qilmaydi (opus formatida bu o'nlab daqiqa ovoz)
+const MAX_BYTES = 4 * 1024 * 1024;
 
 /** Ovozni matnga aylantirish (OpenAI transcription, o'zbek tili). */
 export async function POST(request: Request) {

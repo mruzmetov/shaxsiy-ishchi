@@ -29,7 +29,7 @@ function Providers({ list }: { list: Pick<PaymentProvider, "key" | "label">[] })
 }
 
 const NoPayments = () => (
-  <p className="text-sm text-zinc-500">To&apos;lov tizimi (Payme, Click, Uzum) tez orada ulanadi.</p>
+  <p className="text-sm text-zinc-500">To&apos;lov tizimi tez orada ulanadi.</p>
 );
 
 export default async function TarifPage({ searchParams }: PageProps<"/panel/tarif">) {
@@ -57,7 +57,7 @@ export default async function TarifPage({ searchParams }: PageProps<"/panel/tari
       />
       {tolov === "ok" && (
         <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
-          To&apos;lov qabul qilindi, hisobingiz yangilandi.
+          Rahmat! To&apos;lov tasdiqlangach (odatda bir necha soniya) hisobingiz yangilanadi. Kerak bo&apos;lsa sahifani yangilang.
         </p>
       )}
 

@@ -1,9 +1,8 @@
 import { defineConfig } from "drizzle-kit";
 
-// Faqat migratsiya fayllarini yaratish uchun (npm run db:generate).
-// Qo'llash: wrangler d1 migrations apply (package.json dagi db:migrate skriptlari).
+// Migratsiya yaratish: npm run db:generate. Qo'llash: npm run db:migrate (scripts/migrate.ts).
 export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
-  dialect: "sqlite",
+  dialect: "postgresql",
 });

@@ -1,21 +1,30 @@
 import "server-only";
 import { markPurchasePaid } from "@/lib/billing";
+import { stripeProvider } from "./stripe";
 
 /**
- * To'lov tizimlari uchun umumiy interfeys. Payme, Click yoki Uzum ulanganda faqat
- * shu faylga yangi provider qo'shiladi; xarid oqimi va UI o'zgarmaydi.
+ * To'lov tizimlari uchun umumiy interfeys. Yangi tizim ulanganda faqat
+ * shu yerga provider qo'shiladi; xarid oqimi va UI o'zgarmaydi.
  *
  * Oqim: createPurchase (kutilmoqda) → provider.createCheckout → foydalanuvchi to'lov
  * sahifasiga o'tadi → provider webhook'i /api/tolov/<key> ga keladi → imzo tekshiriladi →
  * markPurchasePaid(purchaseId) (idempotent) → xabarlar hisobga qo'shiladi.
  */
-export type CheckoutInput = { purchaseId: string; amountUzs: number; returnUrl: string };
+export type CheckoutInput = {
+  purchaseId: string;
+  label: string;
+  amountUzs: number;
+  returnUrl: string;
+  cancelUrl: string;
+};
 
 export type PaymentProvider = {
   key: string;
   label: string;
   enabled: () => boolean;
   createCheckout: (input: CheckoutInput) => Promise<{ redirectUrl: string }>;
+  /** /api/tolov/<key> ga kelgan so'rov. Imzoni shu yerda tekshirish shart. */
+  handleWebhook?: (request: Request) => Promise<Response>;
 };
 
 const notConnected = (label: string) => async (): Promise<{ redirectUrl: string }> => {
@@ -23,6 +32,7 @@ const notConnected = (label: string) => async (): Promise<{ redirectUrl: string 
 };
 
 export const providers: PaymentProvider[] = [
+  stripeProvider,
   // TODO: Payme Merchant API (checkout.paycom.uz), kalitlar: PAYME_MERCHANT_ID, PAYME_KEY
   { key: "payme", label: "Payme", enabled: () => false, createCheckout: notConnected("Payme") },
   // TODO: Click SHOP API (my.click.uz), kalitlar: CLICK_SERVICE_ID, CLICK_MERCHANT_ID, CLICK_SECRET_KEY
