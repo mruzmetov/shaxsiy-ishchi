@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { siteUrl } from "@/config/site";
 import { PLANS, type PlanKey } from "@/config/tarif";
 import { createPurchase } from "@/lib/billing";
 import { requireUser } from "@/lib/dal";
@@ -22,8 +23,10 @@ export async function buy(_: ActionState, fd: FormData): Promise<ActionState> {
   try {
     ({ redirectUrl: url } = await provider.createCheckout({
       purchaseId: purchase.id,
+      label: PLANS[plan].label,
       amountUzs: purchase.amountUzs,
-      returnUrl: "/panel/tarif?tolov=ok",
+      returnUrl: `${siteUrl()}/panel/tarif?tolov=ok`,
+      cancelUrl: `${siteUrl()}/panel/tarif`,
     }));
   } catch (e) {
     console.error("To'lov xatosi", e);

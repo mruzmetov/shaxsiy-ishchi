@@ -41,7 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Cloudflare
-.open-next
+# Eski D1 bazasi eksporti (shaxsiy ma'lumot)
+d1*.sql
 .wrangler
-.dev.vars

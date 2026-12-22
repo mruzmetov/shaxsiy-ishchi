@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { site } from "@/config/site";
-import { Button } from "@/components/ui";
+import { LogoutButton } from "@/components/logout-button";
 import { requireUser } from "@/lib/dal";
-import { logout } from "../(auth)/actions";
 import { Nav } from "./nav";
 
 export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
@@ -17,9 +16,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
         <div className="px-3 text-sm text-zinc-500">
           <p className="truncate font-medium text-zinc-700 dark:text-zinc-300">{user.name}</p>
           <p className="truncate">{user.email}</p>
-          <form action={logout} className="-mx-3 mt-2">
-            <Button variant="ghost" type="submit">Chiqish</Button>
-          </form>
+          <LogoutButton className="-mx-3 mt-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800" />
         </div>
       </aside>
       <main className="min-w-0 flex-1">{children}</main>

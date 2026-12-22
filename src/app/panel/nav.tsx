@@ -12,6 +12,7 @@ const links = [
   ["/panel/uchrashuvlar", "Uchrashuvlar"],
   ["/panel/orzular", "Orzular"],
   ["/panel/moliya", "Moliya"],
+  ["/panel/fayllar", "Fayllar"],
   ["/panel/tarif", "Tarif"],
 ] as const;
 

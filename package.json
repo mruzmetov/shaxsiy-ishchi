@@ -10,31 +10,32 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "wrangler d1 migrations apply DB --local",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+    "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
+    "db:import-d1": "tsx --env-file-if-exists=.env.local scripts/import-d1.ts",
+    "vercel-build": "tsx scripts/migrate.ts && next build"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.119",
     "@ai-sdk/google": "^4.0.137",
     "@ai-sdk/openai": "^4.0.133",
-    "@opennextjs/cloudflare": "^1.21.1",
+    "@aws-sdk/client-s3": "^3.1195.0",
+    "@aws-sdk/s3-request-presigner": "^3.1195.0",
+    "@clerk/localizations": "^4.30.0",
+    "@clerk/nextjs": "^7.15.3",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "ai": "^7.1.4",
     "drizzle-orm": "^0.45.4",
-    "jose": "^6.3.1",
     "next": "^16.5.3",
+    "postgres": "^4.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "stripe": "^23.4.0",
     "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261216.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
@@ -44,8 +45,8 @@
     "eslint": "^10",
     "eslint-config-next": "^16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.175.0"
+    "vitest": "^5.1.2"
   }
 }

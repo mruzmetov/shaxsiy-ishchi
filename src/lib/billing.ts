@@ -60,7 +60,7 @@ export async function refundMessage(userId: string, charge: Charge) {
   if (charge.source === "free") {
     await db
       .update(aiUsage)
-      .set({ used: sql`max(${aiUsage.used} - 1, 0)` })
+      .set({ used: sql`greatest(${aiUsage.used} - 1, 0)` })
       .where(and(eq(aiUsage.userId, userId), eq(aiUsage.period, charge.period)));
   } else {
     await db
@@ -85,30 +85,38 @@ export async function createPurchase(userId: string, plan: PlanKey, provider: st
  * webhook'ni qayta yuborsa ham xabarlar ikki marta qo'shilmaydi.
  */
 export async function markPurchasePaid(purchaseId: string, providerRef?: string) {
-  // D1 interaktiv tranzaksiyani qo'llamaydi. Holatni "kutilmoqda" -> "tolangan" ga o'tkazish
-  // atomar: faqat bitta chaqiruv qatorni oladi, qayta kelgan webhook bo'sh natija oladi.
-  const [p] = await db
-    .update(creditPurchases)
-    .set({ status: "tolangan", paidAt: new Date(), providerRef })
-    .where(and(eq(creditPurchases.id, purchaseId), eq(creditPurchases.status, "kutilmoqda")))
-    .returning();
-  if (!p) return false;
-  if (p.messages > 0) {
-    await db
-      .update(users)
-      .set({ paidCredits: sql`${users.paidCredits} + ${p.messages}` })
-      .where(eq(users.id, p.userId));
-  }
-  if (p.months > 0) {
-    // Muddat bitta SQL ichida hisoblanadi, shuning uchun bir vaqtdagi ikki to'lov ham to'g'ri qo'shiladi:
-    // max(hozir, joriy muddat) + N oy
-    const now = Date.now();
-    await db
+  return db.transaction(async (tx) => {
+    // Holatni "kutilmoqda" -> "tolangan" ga o'tkazish atomar: qayta kelgan webhook bo'sh natija oladi.
+    const [p] = await tx
+      .update(creditPurchases)
+      .set({ status: "tolangan", paidAt: new Date(), providerRef })
+      .where(and(eq(creditPurchases.id, purchaseId), eq(creditPurchases.status, "kutilmoqda")))
+      .returning();
+    if (!p) return false;
+    await tx
       .update(users)
       .set({
-        premiumUntil: sql`(unixepoch(max(coalesce(${users.premiumUntil}, 0), ${now}) / 1000.0, 'unixepoch', ${`+${p.months} months`}) * 1000)`,
+        paidCredits: sql`${users.paidCredits} + ${p.messages}`,
+        // max(hozir, joriy muddat) + N oy
+        ...(p.months > 0 && {
+          premiumUntil: sql`greatest(coalesce(${users.premiumUntil}, now()), now()) + make_interval(months => ${p.months})`,
+        }),
       })
       .where(eq(users.id, p.userId));
-  }
-  return true;
+    return true;
+  });
+}
+
+/** To'lov oynasi muddati tugasa yoki bekor qilinsa. To'langan xaridga tegmaydi. */
+export async function cancelPurchase(purchaseId: string) {
+  await db
+    .update(creditPurchases)
+    .set({ status: "bekor" })
+    .where(and(eq(creditPurchases.id, purchaseId), eq(creditPurchases.status, "kutilmoqda")));
+}
+
+/** Webhook uchun: xaridni id bo'yicha topadi (foydalanuvchi sessiyasi yo'q, so'rov imzosi tekshirilgan). */
+export async function getPurchase(purchaseId: string) {
+  const [p] = await db.select().from(creditPurchases).where(eq(creditPurchases.id, purchaseId)).limit(1);
+  return p ?? null;
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { and, asc, count, eq, gte, ne } from "drizzle-orm";
-import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { dreams, goals, journalEntries, meetings, projects } from "@/db/schema";
 import { Badge, Card, PageHeader } from "@/components/ui";
@@ -12,7 +12,7 @@ export const metadata = { title: "Bosh sahifa" };
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const mine = (t: { userId: AnySQLiteColumn }) => eq(t.userId, user.id);
+  const mine = (t: { userId: AnyPgColumn }) => eq(t.userId, user.id);
 
   const [[activeProjects], [openGoals], [entries], [dreamCount], nextMeetings, goalList, totals] =
     await Promise.all([

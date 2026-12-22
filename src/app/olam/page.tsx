@@ -8,7 +8,6 @@ import { getQuota } from "@/lib/billing";
 import { requireUser } from "@/lib/dal";
 import { open } from "@/lib/vault";
 import { loadWorld } from "@/lib/world/load";
-import { logout } from "../(auth)/actions";
 
 export const metadata = { title: "Olam" };
 
@@ -35,7 +34,6 @@ export default async function OlamPage() {
       models={modelOptions(quota.premium)}
       initialModel={defaultModel(quota.premium)}
       serverVoice={canTranscribe(quota.premium)}
-      logout={logout}
       quota={quota}
     />
   );
